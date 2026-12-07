@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batarya Platformu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: bir enerji yatırım komitesine sunulan iş raporu; sakin, kesin, rakam önde.
+   IDEA: santralin kontrol odası: solda canlı uygulama penceresi, sağda kaydırdıkça ilerleyen dosya.
+   PICTURE: soldaki tarayıcı penceresi; bölüme göre uygulamanın ilgili sekmesi açılır.
+   COLOUR and TYPE: uygulamanın kendi renkleri; petrol yeşili zemin vurgusu, güneş sarısı, rezerv moru. Hanken Grotesk.
+   LAYOUT: üstte bulgu ve 4 rakam; altında iki sütun (sol yapışkan pencere, sağ bölümler); 1000px altında alt alta. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f4,#0f1513);--surface:light-dark(#ffffff,#171f1c);--ink:light-dark(#14201c,#e8eeeb);--ink2:light-dark(#4a5a54,#a9b8b2);
+  --muted:light-dark(#6c7a75,#8a9893);--line:light-dark(#dfe5e2,#2a3531);
+  --teal:light-dark(#0f7b6c,#3cc4ad);--teal-soft:light-dark(#e2f3f0,#16332e);--sun:light-dark(#c98a00,#f2b705);--sun-soft:light-dark(#fff4d6,#3a3012);
+  --violet:light-dark(#6a58cf,#9d8ff0);--blue:light-dark(#2563eb,#6d9bff);--red:light-dark(#c2410c,#fb8c5a);--red-soft:light-dark(#fde8e1,#3d2219);
+  --frame:light-dark(#dfe5e2,#26302c);--hero:light-dark(#0e3b34,#0c2a25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4vw,48px);font-weight:800}h2{font-size:clamp(24px,2.4vw,32px);font-weight:700}h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:68ch}a{color:var(--teal)}
+.hero{background:var(--hero);color:#eef6f3;padding:clamp(28px,4vw,56px) max(4vw,16px) 30px}
+.hero .in{max-width:1440px;margin:0 auto;display:grid;gap:16px}
+.hero .kick{color:#9fd9cc;font-weight:600}
+.hero .lede{color:#cfe3dd;font-size:18px;max-width:78ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px;display:grid;gap:2px;align-content:start}
+.kpi b{font-size:clamp(26px,2.6vw,36px);font-weight:800;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.kpi span{font-size:14px;color:#cfe3dd}
+.main{max-width:1440px;margin:0 auto;padding:28px max(2vw,12px) 80px;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:32px;align-items:start}
+/* sol: uygulama penceresi */
+.appcol{position:sticky;top:14px;display:grid;gap:10px}
+.win{background:var(--surface);border:1px solid var(--frame);border-radius:14px;box-shadow:0 18px 50px rgba(10,40,34,.16);overflow:hidden;display:grid;grid-template-rows:auto auto 1fr;height:calc(100vh - 110px);min-height:520px}
+.wbar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.wbar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.wbar span{margin-left:8px;font-size:13px;color:var(--muted)}
+.wtabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.wtabs b{flex:none;font-weight:500;font-size:13px;padding:5px 10px;border-radius:8px;color:var(--ink2);white-space:nowrap}
+.wtabs b.on{background:var(--teal-soft);color:var(--teal);font-weight:700}
+.wbody{overflow-y:auto;padding:12px;display:grid;gap:12px;align-content:start;background:light-dark(#f6f7f9,#111418)}
+.wbody img{width:100%;height:auto;display:block;border-radius:10px;cursor:zoom-in;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.wbody img.in{opacity:1;transform:none}
+.cap{font-size:14px;color:var(--ink2);min-height:2.6em}
+.snav{display:flex;flex-wrap:wrap;gap:6px}
+.snav button{font:500 13px "Hanken Grotesk",sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink2);padding:6px 11px;border-radius:99px;cursor:pointer;min-height:34px}
+.snav button.on{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+/* sağ: bölümler */
+.side{display:grid;gap:26px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:16px;scroll-margin-top:16px}
+.step{font-size:14px;font-weight:600;color:var(--teal)}
+.note{font-size:14px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:3px;align-content:start}
+.card .k{font-size:14px;color:var(--ink2)}
+.num.sm{font-size:clamp(19px,1.6vw,22px);white-space:normal}
+.num{font-size:clamp(22px,2vw,28px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--teal)}.neg{color:var(--red)}
+.callout{border-left:3px solid var(--teal);padding:4px 0 4px 14px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "Hanken Grotesk",sans-serif;fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:4px;border-radius:2px;background:var(--c);display:inline-block}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:500 14px "Hanken Grotesk",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);font-weight:700}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.slider{display:grid;gap:6px}.slider label{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--ink2)}
+.slider label b{color:var(--ink);white-space:nowrap}.slider input{width:100%;accent-color:var(--teal);height:28px}
+.rows{display:grid;gap:9px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:15px}
+.row .tr{height:16px;background:var(--bg);border-radius:4px;overflow:hidden}
+.row .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--teal);transition:width .45s}
+.row .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.on{font-weight:700}.row.dim{opacity:.55}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.tag.g{background:var(--teal-soft);color:var(--teal)}.tag.k{background:light-dark(#e8eefc,#1c2747);color:var(--blue)}.tag.v{background:var(--sun-soft);color:var(--sun)}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.road .card.now{border-color:var(--teal);background:var(--teal-soft)}
+.road .when{font-size:13px;font-weight:700;color:var(--teal)}
+.ph{background:var(--sun-soft);color:light-dark(#7a5300,#f2cf6e);padding:0 6px;border-radius:5px;white-space:nowrap}
+.lb{position:fixed;inset:0;background:rgba(5,15,12,.86);display:none;place-items:center;padding:20px;z-index:20;cursor:zoom-out}
+.lb.on{display:grid}.lb img{max-width:min(1400px,96vw);max-height:92vh;border-radius:10px;background:#fff}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:0 16px 40px}
+@media(max-width:1000px){.main{grid-template-columns:1fr}.appcol{position:static}.win{height:auto;min-height:0}.wbody{max-height:70vh}}
+@media(max-width:700px){.kpis,.grid3,.road{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.row{grid-template-columns:minmax(0,1fr) 6.5em}.row .tr{grid-column:1/-1;grid-row:2}.panel{padding:18px}}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="kick">Batarya Platformu · depolamalı GES/RES için ticaret ve sağlık yazılımı · <span class="ph">[Takım adı]</span> · <a href="rehber.html" style="color:#9fd9cc">Uygulama rehberi: her ekran ne işe yarıyor? →</a></div>
+  <h1>Bataryanın parası frekans rezervinde; hangi saatte hangi pazarda durulacağına yazılım karar vermeli</h1>
+  <p class="lede">Gerçek bir yılı oynattık: EPİAŞ fiyatları, frekans rezervi fiyatları, Konya Karapınar santralinin saatlik üretimi ve gün öncesi planı, 2026 dengesizlik kuralları ve NREL'in batarya yaşlanma modeli. Sonuç: yalnız al-sat yapan batarya neredeyse hiç kazandırmıyor; rezervle birlikte işletilen batarya yılda yüz milyonlarca lira kazandırıyor ve ömrünü koruyor.</p>
+  <div class="kpis">
+    <div class="kpi"><b>+632,7 M₺</b><span>yıllık net katkı, 50 MW / 55 MWh, rezerv + arbitraj, fiyatı bilmeden</span></div>
+    <div class="kpi"><b>+0,5 M₺</b><span>aynı batarya yalnız al-sat yaparsa (yıpranma ve dengesizlik düşülünce)</span></div>
+    <div class="kpi"><b>−%54</b><span>santralin dengesizlik maliyeti: 11,6 → 5,4 M₺/yıl</span></div>
+    <div class="kpi"><b>%80</b><span>girdinin gerçek veri veya yayınlanmış kaynak; her biri linkli</span></div>
+  </div>
+</div></header>
+
+<div class="main">
+  <div class="appcol">
+    <div class="win" aria-label="Uygulama ekranı">
+      <div class="wbar"><i></i><i></i><i></i><span>Batarya Platformu · prototip · localhost:8000</span></div>
+      <div class="wtabs" id="wtabs"></div>
+      <div class="wbody" id="wbody"></div>
+    </div>
+    <div class="cap" id="cap"></div>
+    <div class="snav" id="snav" aria-label="Ekranlar"></div>
+  </div>
+
+  <div class="side">
+    <section class="panel" data-screen="genel" id="sorun">
+      <div class="step">1 · Sorun</div>
+      <h2>Türkiye'de batarya dalgası geliyor, işletecek yazılım yok</h2>
+      <div class="grid2">
+        <div class="card"><span class="k">Depolamalı RES/GES ön lisansı</span><span class="num">33 GW</span><span class="k">673 proje</span></div>
+        <div class="card"><span class="k">Yatırım aşamasında / bugün devrede</span><span class="num">2,1 GW / ~208 MW</span><span class="k">Dalga daha yeni başlıyor</span></div>
+      </div>
+      <p>1 Ocak 2026'dan beri depolama ayrı uzlaştırma birimi ve şebekeden şarj edebiliyor. Her tesis artık her saat <b>şarj mı, satış mı, rezerv mi?</b> kararını vermek zorunda. Fiyat eğrisi bu kararı her gün yeniden soruyor:</p>
+      <div class="legend"><span><i style="--c:var(--blue)"></i>Yıl ortalaması</span><span><i style="--c:var(--sun)"></i>Nisan–Temmuz</span></div>
+      <div class="fig" id="cHour"></div>
+      <p class="note">Saate göre ortalama gün öncesi fiyatı (PTF), ₺/MWh. EPİAŞ, <span id="per"></span>. Bir yılda <b id="zeroH"></b> saat fiyat sıfır. Kaynak (proje sayıları): TESAB, Ember Türkiye 2026.</p>
+    </section>
+
+    <section class="panel" data-screen="genel2" id="cozum">
+      <div class="step">2 · Çözüm</div>
+      <h2>Ticaret ve sağlık tek panelde</h2>
+      <p>Avrupa'da bu iş iki kategoride büyüdü: <b>ticaret</b> (bataryayı piyasada işletip para kazandırmak) ve <b>sağlık analitiği</b> (bataryanın ömrünü ve güvenliğini izlemek). 2025'te ticaret tarafının önde gelenlerinden enspired, volytica'nın sağlık analitiğini kendi platformuna ekledi: iki işin birleşmesi Avrupa'da kanıtlanmış bir yön. Türkiye'nin kurallarıyla (EPİAŞ piyasaları, 2026 dengesizlik ve KÜPST, TEİAŞ rezerv kriterleri) çalışan bir örneğini bulamadık. Biz ikisini baştan tek çekirdekte kuruyoruz: şarj kararını veren yazılım bataryanın sağlığını da biliyor.</p>
+      <div class="scroll"><table><thead><tr><th>Örnek aldığımız</th><th>Ne yapıyor</th><th>Bizde</th></tr></thead><tbody>
+        <tr><td><b>Entrix</b> <span class="tag k">ticaret</span></td><td>Büyük bataryaları sahibi adına gün öncesi, gün içi ve frekans rezervi piyasalarında aynı anda işletir</td><td>Şarj planı</td></tr>
+        <tr><td><b>enspired</b> <span class="tag k">ticaret</span></td><td>Aynı işi yapar; sahibe tam piyasa, taban fiyat garantisi ya da sabit kira (tolling) sözleşmesi sunar</td><td>Yatırım: gelir modelleri</td></tr>
+        <tr><td><b>Furo</b> <span class="tag k">ticaret</span></td><td>İşletme ölçeğindeki bataryalar için “sanal batarya”: almadan önce boyut ve getiri simülasyonu</td><td>Yatırım: boyutlandırma</td></tr>
+        <tr><td><b>TWAICE</b> <span class="tag g">sağlık</span></td><td>Kullanılabilir ve geri kazanılabilir enerji; üreticiden bağımsız garanti takibi</td><td>Sağlık, Garanti</td></tr>
+        <tr><td><b>ACCURE</b> <span class="tag g">sağlık</span></td><td>Güvenlik skoru, kök nedenli alarm, garanti uyarısı, alarmdan bakım görevi</td><td>Sağlık, Garanti, Görevler</td></tr>
+        <tr><td><b>volytica</b> <span class="tag g">sağlık</span></td><td>Hücre zorlanması ve değişim zamanı tahmini; enspired'ın ticaret platformuna entegre</td><td>Gelir: yıpranma ↔ ömür</td></tr>
+      </tbody></table></div>
+      <div class="grid3">
+        <div class="card"><h3>Veri</h3><span class="k">EPİAŞ fiyat, rezerv, santral üretimi ve KGÜP; TCMB kuru; BMS hücre telemetrisi</span></div>
+        <div class="card"><h3>Karar</h3><span class="k">Günlük optimizasyon (HiGHS), 2026 dengesizlik kuralları, NREL yaşlanma modeli, hücre anomali tespiti</span></div>
+        <div class="card"><h3>Panel</h3><span class="k">Saatlik plan ve gelir, güvenlik skoru, alarm, garanti, bakım görevi, yatırım analizi</span></div>
+      </div>
+      <p class="callout">Soldaki genel bakış ekranı: gelirin hangi kalemden geldiği (rezerv, arbitraj, dengesizlik, KÜPST, yıpranma) ve TL etkisine göre sıralı alarmlar. Uygulamanın bütün ekranları tek tek: <a href="rehber.html">uygulama rehberi</a>.</p>
+    </section>
+
+    <section class="panel" data-screen="plan" id="plan">
+      <div class="step">3 · Şarj planı</div>
+      <h2>Bulut geçince batarya santralin sözünü tutuyor</h2>
+      <p>Santral gün öncesinde ertesi günün üretimini satar (KGÜP). Gerçek üretim plandan saparsa fark, pahalı dengesizlik fiyatıyla ve KÜPST cezasıyla ödenir. Plan, gerçek hayattaki gibi fiyat ve üretim bilinmeden yapılır; batarya sapmayı gerçek zamanlı kapatır.</p>
+      <div class="legend"><span><i style="--c:var(--sun)"></i>Gün öncesi plan (KGÜP)</span><span><i style="--c:var(--muted)"></i>Gerçek üretim</span><span><i style="--c:var(--teal)"></i>Batarya deşarjı</span></div>
+      <div class="fig" id="cDay"></div>
+      <p class="note" id="dayNote"></p>
+      <div class="grid3">
+        <div class="card"><span class="k">Plandan sapma, yıllık</span><span class="num sm" id="dev"></span></div>
+        <div class="card"><span class="k">Dengesizlik maliyeti, yıllık</span><span class="num sm pos" id="imbc"></span></div>
+        <div class="card"><span class="k">KÜPST cezası, yıllık</span><span class="num sm" id="kup"></span></div>
+      </div>
+      <p class="note">Bataryasız santral → bataryalı santral (rezervle birlikte işletilirken). Dengesizlik fiyatı ve KÜPST: DUY md. 110 (RG 29.12.2025), EPDK 14907/14911 (RG 19.10.2026). Depolamalı santralin KÜPST toleransı daha dar: %5 (güneşte %8).</p>
+    </section>
+
+    <section class="panel" data-screen="gelir" id="rezerv">
+      <div class="step">4 · Gelir</div>
+      <h2>Para frekans rezervinde, ama pencere kapanıyor</h2>
+      <p>TEİAŞ birincil (PFK) ve ikincil (SFK) frekans rezervi için saatlik kapasite bedeli ödüyor. Batarya bu bedelleri gerçek kurallarla alıyor: en az 30 MW, PFK için 1,25 saat, SFK için 2,25 saat enerji, aynı saatte tek ürün, en fazla pazarın %10'u.</p>
+      <div class="legend"><span><i style="--c:var(--violet)"></i>PFK fiyatı</span><span><i style="--c:var(--sun)"></i>SFK fiyatı</span></div>
+      <div class="fig" id="cRes" style="min-height:220px"></div>
+      <p class="note">Aylık ortalama kapasite fiyatı, ₺/MW·saat, EPİAŞ. Sistem ihtiyacı ortalama <b id="pq"></b> MW PFK, <b id="sq"></b> MW SFK; yatırım aşamasında ~2 GW depolama var. Fiyatlar düşecek.</p>
+      <div class="slider"><label for="sF">Rezerv fiyatlarındaki düşüş <b id="lF"></b></label><input id="sF" type="range" min="0" max="4" step="1" value="0"></div>
+      <div class="rows" id="scRows"></div>
+      <p class="note">50 MW / 55 MWh, tahminle işletme, yıpranma ve dengesizlik düşülmüş yıllık net katkı (bataryasız santrale göre). Her senaryo tam yıl ayrı çözüldü.</p>
+    </section>
+
+    <section class="panel" data-screen="odunlesim" id="odunlesim">
+      <div class="step">5 · Farkımız</div>
+      <h2>Her döngünün bedelini biliyoruz</h2>
+      <p>Bataryayı her fırsatta çalıştırmak geliri artırır, ömrü kısaltır. Yıpranmayı tahmin etmiyoruz: yatırım bedelini (Ember 2025, $125/kWh × TCMB kuru) NREL BLAST-Lite modelinin verdiği ömür boyu döngü sayısına bölüyoruz: <b id="deg"></b>. Sürgüyle bakın (yalnız arbitraj senaryosu):</p>
+      <div class="slider"><label for="sD">Yıpranmaya biçilen değer <b id="lD"></b></label><input id="sD" type="range" min="0" max="8" step="1" value="6"></div>
+      <div class="grid3">
+        <div class="card"><span class="k">Yıllık ek gelir</span><span class="num" id="tR"></span></div>
+        <div class="card"><span class="k">Döngü / yıl</span><span class="num" id="tC"></span></div>
+        <div class="card"><span class="k">Batarya ömrü (SoH %80)</span><span class="num" id="tL"></span></div>
+      </div>
+      <p class="callout" id="tTxt"></p>
+    </section>
+
+    <section class="panel" data-screen="yatirim" id="yatirim">
+      <div class="step">6 · Yatırım</div>
+      <h2>Kurmadan önce hesapla: hangi boyut, hangi senaryoda ödüyor?</h2>
+      <div class="seg" role="group" aria-label="Senaryo" id="szBtns">
+        <button type="button" data-k="sz_on" aria-pressed="true">Bugünkü rezerv fiyatı</button>
+        <button type="button" data-k="sz_f04" aria-pressed="false">Rezerv −%60</button>
+        <button type="button" data-k="sz_off" aria-pressed="false">Rezerv yok</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Süre</th><th class="r">Yatırım</th><th class="r">Yıllık ek gelir</th><th class="r">Geri ödeme</th><th class="r">İç verim</th></tr></thead><tbody id="szT"></tbody></table></div>
+      <p class="note" id="capNote"></p>
+    </section>
+
+    <section class="panel" data-screen="saha" id="saglik">
+      <div class="step">7 · Sağlık</div>
+      <h2>Gerçek saha verisinde ölü hücreyi buluyor</h2>
+      <p>Açık saha veri setinden (Zenodo 13715694) garanti kapsamında üreticiye iade edilmiş 8 gerçek LFP sistemi aldık. Algoritma hücreleri komşularıyla kıyaslıyor; sağlıklı bir dizide fark birkaç mV, ölü hücrede binlerce mV.</p>
+      <div class="scroll"><table><thead><tr><th>Sistem</th><th class="r">Hücreler arası fark</th><th>Bulgu</th><th class="r">Skor</th></tr></thead><tbody id="fT"></tbody></table></div>
+      <p class="note">Hücre başına gerilim, 4 sıcaklık sensörü, saatlik, son 90 gün. CC BY-NC 4.0. Etiket yok: sonuçlar tespit edilen sapmalardır. Doğruluk ayrıca bilinen arızalar eklenmiş test sahasında ölçüldü.</p>
+    </section>
+
+    <section class="panel" data-screen="hucre" id="hucre">
+      <div class="step">8 · Hücre</div>
+      <h2>Sorunlu hücrenin zaman serisi</h2>
+      <div class="seg" role="group" aria-label="Hücre" id="trBtns"></div>
+      <div class="fig" id="cTr" style="min-height:230px"></div>
+      <p class="note" id="trNote"></p>
+    </section>
+
+    <section class="panel" data-screen="garanti" id="garanti">
+      <div class="step">9 · Garanti ve bakım</div>
+      <h2>Alarm, iş emrine dönüşüyor</h2>
+      <div class="grid2">
+        <div class="card"><h3>Garanti takibi</h3><span class="k">Döngü, C-oranı, SoC ve sıcaklık limitleri izlenir; ihlalden önce uyarı. Ömür NREL BLAST-Lite'tan. Limitler projeye özel: üreticiler datasheet'te yayınlamıyor.</span></div>
+        <div class="card"><h3>Görev panosu</h3><span class="k">Her alarm kök neden, aksiyon ve TL etkisiyle bir bakım kartına dönüşür: Açık → Devam ediyor → Doğrulama → Kapandı.</span></div>
+      </div>
+    </section>
+
+    <section class="panel" data-screen="kaynak" id="kaynak">
+      <div class="step">10 · Şeffaflık</div>
+      <h2>Her sayının kaynağı ekranda</h2>
+      <div class="scroll"><table><thead><tr><th>Girdi</th><th>Tür</th><th>Kaynak</th></tr></thead><tbody id="srcT"></tbody></table></div>
+    </section>
+
+    <section class="panel" data-screen="genel" id="dogrulama">
+      <div class="step">11 · Doğrulama</div>
+      <h2>Ölçerek test edildi</h2>
+      <div class="grid2">
+        <div class="card"><span class="num">200 / 200</span><span class="k">bilinen 3 arızalı test senaryosunda üç arıza da bulundu, yanlış alarm yok</span></div>
+        <div class="card"><span class="num">3 / 8</span><span class="k">gerçek saha sisteminde sorun: 3 ölü hücre veya kopuk hat, derin deşarj, kendi deşarj</span></div>
+        <div class="card"><span class="num">32</span><span class="k">otomatik test: enerji dengesi, rezerv kuralları, dengesizlik hesabı, yaşlanma, kaynak etiketi</span></div>
+        <div class="card"><span class="num">%<span id="realPct"></span></span><span class="k">girdi gerçek veya kaynaklı; kalan 4 varsayım açıkça işaretli</span></div>
+      </div>
+    </section>
+
+    <section class="panel" data-screen="genel2" id="model">
+      <div class="step">12 · İş modeli ve yol haritası</div>
+      <h2>Kime satıyoruz, sırada ne var</h2>
+      <div class="scroll"><table><tbody>
+        <tr><td><b>İlk hedef</b></td><td>Depolamalı RES/GES yatırımcıları: en büyük ve mevzuatın zorladığı grup</td></tr>
+        <tr><td><b>İkinci adım</b></td><td>Bağımsız batarya tesisleri: az sayıda, büyük müşteri; rezerv odaklı</td></tr>
+        <tr><td><b>Gelir</b></td><td>Kurulu güç başına yıllık lisans <span class="ph">[₺__ / MW·yıl]</span> + ek gelirden başarı payı <span class="ph">[%__]</span></td></tr>
+      </tbody></table></div>
+      <div class="road">
+        <div class="card now"><span class="when">Bugün</span><span class="k">Çalışan prototip: gerçek EPİAŞ, santral ve saha verisi, 2026 mevzuatı</span></div>
+        <div class="card"><span class="when">0–3 ay</span><span class="k">Pilot sahadan BMS verisi; SFK aktivasyonu ve iletim ücretleri</span></div>
+        <div class="card"><span class="when">3–6 ay</span><span class="k">Makine öğrenmesiyle fiyat ve üretim tahmini</span></div>
+        <div class="card"><span class="when">6–12 ay</span><span class="k">Tesisin enerji yönetim sistemine gerçek zamanlı bağlantı</span></div>
+      </div>
+      <p class="callout">İhtiyacımız: <b>bir pilot saha</b> ve <b>gerçek batarya verisi</b>. İletişim: <span class="ph">[İletişim]</span> · Demo: <span class="ph">[Demo bağlantısı]</span></p>
+    </section>
+  </div>
+</div>
+<footer>Veri: EPİAŞ Şeffaflık Platformu (PTF, SMF, PFK/SFK, santral üretimi, KGÜP), TCMB, PVGIS, NREL BLAST-Lite, Zenodo 13715694, Resmî Gazete, TEİAŞ. Ekranlar prototipin gerçek ekran görüntüleridir.</footer>
+<div class="lb" id="lb" role="dialog" aria-label="Büyütülmüş ekran"><img id="lbImg" alt=""></div>
+
+<script>
+{
+const D = {"period":["2025-12-03","2026-12-02"],"hour_avg":[2474.0,2152.0,1909.0,1900.0,1893.0,1982.0,2089.0,1808.0,2237.0,1971.0,1641.0,1671.0,1192.0,1515.0,1807.0,1752.0,2186.0,2737.0,2926.0,3366.0,3434.0,3327.0,2702.0,2310.0],"hour_avg_summer":[1753.0,1389.0,1220.0,1306.0,1346.0,1227.0,964.0,536.0,929.0,777.0,568.0,569.0,311.0,484.0,713.0,679.0,877.0,1477.0,1765.0,2935.0,3574.0,3323.0,2355.0,1744.0],"zero_hours":415,"reserve_monthly":[["2025-12",964.0,769.0,351.0,968.0],["2026-01",1305.0,1006.0,419.0,960.0],["2026-02",1456.0,2789.0,414.0,958.0],["2026-03",2835.0,4273.0,385.0,934.0],["2026-04",3790.0,3491.0,326.0,945.0],["2026-05",3634.0,2570.0,291.0,878.0],["2026-06",2995.0,5045.0,367.0,1005.0],["2026-07",1010.0,3325.0,428.0,1058.0],["2026-08",1006.0,2493.0,426.0,1039.0],["2026-09",827.0,2937.0,430.0,1020.0],["2026-10",1071.0,2743.0,436.0,1007.0],["2026-11",866.0,2754.0,429.0,996.0]],"reserve_avg":{"pfk":1811,"sfk":2848,"pq":392,"sq":981},"inputs":[{"key":"ptf","label":"Gün öncesi fiyatı (PTF)","value":"saatlik","unit":"₺/MWh","kind":"gercek","source":"EPİAŞ Şeffaflık Platformu","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"smf","label":"Sistem marjinal fiyatı (SMF)","value":"saatlik","unit":"₺/MWh","kind":"gercek","source":"EPİAŞ Şeffaflık Platformu","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"forecast","label":"Fiyat tahmini","value":"son 7 günün aynı saati","unit":"","kind":"gercek","source":"Yalnız geçmiş EPİAŞ verisinden (geleceği görmez)","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"pv","label":"GES üretim profili","value":"Karapınar YEKA-1 MEKE GES (Konya)","unit":"MW/MW","kind":"gercek","source":"EPİAŞ gerçek zamanlı üretim, santral bazında; AC tepe güce (800 MW) bölünmüş","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"kgup","label":"Üretim tahmini (KGÜP)","value":"Karapınar YEKA-1 MEKE GES (Konya)","unit":"MW/MW","kind":"gercek","source":"EPİAŞ kesinleşmiş gün öncesi üretim planı, aynı santral","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"imbalance","label":"Dengesizlik fiyatı ve KÜPST","value":"2026 kuralları","unit":"₺/MWh","kind":"kaynakli","source":"DUY md. 110 (RG 29.12.2025) ve EPDK 14907/14911 (RG 19.10.2026), eptr2 uygulaması","url":"https://www.resmigazete.gov.tr/eskiler/2026/10/20261019-9.pdf","period":null,"note":null},{"key":"pfk","label":"PFK kapasite fiyatı ve sistem ihtiyacı","value":"saatlik","unit":"₺/MW·saat, MW","kind":"gercek","source":"EPİAŞ yan hizmetler","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"sfk","label":"SFK kapasite fiyatı ve sistem ihtiyacı","value":"saatlik","unit":"₺/MW·saat, MW","kind":"gercek","source":"EPİAŞ yan hizmetler","url":"https://seffaflik.epias.com.tr","period":"03.12.2025–02.12.2026","note":null},{"key":"reserve_rules","label":"Rezerv teknik kuralları","value":"PFK ≥1,25 h, SFK ≥2,25 h, ≥30 MW, aynı saatte tek ürün","unit":"","kind":"kaynakli","source":"TEİAŞ Depolama Yan Hizmet Teknik Kriterleri (30.12.2024); Yan Hizmetler Yönetmeliği","url":"https://webim.teias.gov.tr/file/40d3161d-5221-44ea-b380-2197ab795f9c","period":null,"note":null},{"key":"reserve_share","label":"Tek tesisin alabileceği rezerv payı","value":0.1,"unit":"oran","kind":"varsayim","source":"Piyasa derinliği sınırı; sistem ihtiyacının oranı","url":null,"period":null,"note":null},{"key":"reserve_price_factor","label":"Rezerv fiyat çarpanı (doygunluk senaryosu)","value":1.0,"unit":"×","kind":"gercek","source":"1 = gerçekleşen fiyat; <1 = yeni depolama girişiyle fiyat düşüşü senaryosu","url":"https://seffaflik.epias.com.tr","period":null,"note":null},{"key":"temperature","label":"Ortam sıcaklığı","value":"saatlik","unit":"°C","kind":"kaynakli","source":"PVGIS 2020 referans yılı (T2m)","url":"https://re.jrc.ec.europa.eu/pvg_tools/en/","period":null,"note":null},{"key":"hvac","label":"Konteyner iklimlendirme bandı","value":"20–30","unit":"°C","kind":"varsayim","source":"Hücre sıcaklığı ortam sıcaklığının bu banda kırpılmasıyla bulunur","url":null,"period":null,"note":null},{"key":"aging","label":"Yaşlanma modeli","value":"LFP-Gr 250Ah prizmatik","unit":"","kind":"kaynakli","source":"NREL BLAST-Lite (Gasper vd. 2023, ticari hücre laboratuvar verisi)","url":"https://github.com/NatLabRockies/BLAST-Lite","period":null,"note":null},{"key":"pack_factor","label":"Paket / hücre ömür oranı","value":0.75,"unit":"×","kind":"kaynakli","source":"BLAST-Lite dokümanı: paket ömrü hücreden %20–30 kısa (orta değer)","url":"https://github.com/NatLabRockies/BLAST-Lite","period":null,"note":null},{"key":"capex","label":"Batarya yatırım bedeli","value":125.0,"unit":"$/kWh","kind":"kaynakli","source":"Proje toplamı, Çin/ABD dışı (Ember, Ekim 2025)","url":"https://ember-energy.org/latest-insights/how-cheap-is-battery-storage/","period":null,"note":null},{"key":"fx","label":"USD/TRY kuru","value":50.8851,"unit":"₺","kind":"gercek","source":"TCMB döviz satış, 03.12.2026","url":"https://www.tcmb.gov.tr/kurlar/today.xml","period":null,"note":null},{"key":"tr_adder","label":"Türkiye ek kalemleri (gümrük, bağlantı)","value":0.1,"unit":"oran","kind":"varsayim","source":"Kaynak bulunamadı; sistem bedelinin oranı","url":null,"period":null,"note":null},{"key":"fees","label":"İletim/piyasa işletim ücretleri (şebekeden şarj)","value":0,"unit":"₺/MWh","kind":"varsayim","source":"Doğrulanamadı: 2026 TEİAŞ tarife tabloları ve depolamaya uygulanıp uygulanmadığı bulunamadı","url":"https://www.teias.gov.tr/duyurular/2026-yili-sistem-kullanim-ve-sistem-isletim-tarifeleri","period":null,"note":null},{"key":"deg_cost","label":"Yıpranma maliyeti","value":1627,"unit":"₺/MWh","kind":"kaynakli","source":"Yatırım bedeli ÷ 4302 döngü (BLAST-Lite döngü ömrü)","url":"https://github.com/NatLabRockies/BLAST-Lite","period":null,"note":null}],"inputs_summary":{"total":20,"gercek":9,"kaynakli":7,"varsayim":4,"real_share_pct":80},"deg_cost":1627.0,"scen":{"off":{"strategies":[{"name":"Bataryasız","annual_uplift_tl":0,"annual_net_uplift_tl":0,"discharged_mwh":0.0,"eol":null,"efc":null},{"name":"Basit kural","annual_uplift_tl":7531299,"annual_net_uplift_tl":-17303489,"discharged_mwh":15264.2,"eol":19.3,"efc":278.0},{"name":"Optimizasyon (tahminli)","annual_uplift_tl":24636933,"annual_net_uplift_tl":548278,"discharged_mwh":14805.6,"eol":18.8,"efc":269.0},{"name":"Teorik üst sınır (mükemmel öngörü)","annual_uplift_tl":49134104,"annual_net_uplift_tl":27911476,"discharged_mwh":13044.0,"eol":18.9,"efc":237.0}],"market":[{"market":"GÖP arbitrajı (enerji kaydırma)","tl":20207969},{"market":"PFK/SFK rezervi (frekans)","tl":0},{"market":"Dengesizlik maliyeti farkı","tl":5311333},{"market":"KÜPST farkı","tl":-804410},{"market":"Yıpranma maliyeti","tl":-24088655}],"capture":50.1,"settlement":{"Bataryasız":{"energy_tl":208884061,"imbalance_tl":-27238457,"imbalance_cost_tl":11550403,"kupst_tl":1343949,"deviation_mwh":17445,"kupsm_mwh":11882,"reserve_tl":0},"Basit kural":{"energy_tl":222011584,"imbalance_tl":-31279728,"imbalance_cost_tl":8524546,"kupst_tl":2898903,"deviation_mwh":13274,"kupsm_mwh":11303,"reserve_tl":0},"Optimizasyon (tahminli)":{"energy_tl":229092029,"imbalance_tl":-22005082,"imbalance_cost_tl":6239071,"kupst_tl":2148360,"deviation_mwh":9921,"kupsm_mwh":8485,"reserve_tl":0},"Teorik üst sınır (mükemmel öngörü)":{"energy_tl":229435758,"imbalance_tl":0,"imbalance_cost_tl":0,"kupst_tl":0,"deviation_mwh":0,"kupsm_mwh":0,"reserve_tl":0}}},"f02":{"strategies":[{"name":"Bataryasız","annual_uplift_tl":0,"annual_net_uplift_tl":0,"discharged_mwh":0.0,"eol":null,"efc":null},{"name":"Basit kural","annual_uplift_tl":7531299,"annual_net_uplift_tl":-17303489,"discharged_mwh":15264.2,"eol":19.3,"efc":278.0},{"name":"Optimizasyon (tahminli)","annual_uplift_tl":118111048,"annual_net_uplift_tl":110291061,"discharged_mwh":4806.4,"eol":null,"efc":87.0},{"name":"Teorik üst sınır (mükemmel öngörü)","annual_uplift_tl":148964116,"annual_net_uplift_tl":142952814,"discharged_mwh":3694.7,"eol":null,"efc":67.0}],"market":[{"market":"GÖP arbitrajı (enerji kaydırma)","tl":-2306219},{"market":"PFK/SFK rezervi (frekans)","tl":117702782},{"market":"Dengesizlik maliyeti farkı","tl":5493193},{"market":"KÜPST farkı","tl":-614733},{"market":"Yıpranma maliyeti","tl":-7819986}],"capture":79.3,"settlement":{"Bataryasız":{"energy_tl":208884061,"imbalance_tl":-27238457,"imbalance_cost_tl":11550403,"kupst_tl":1343949,"deviation_mwh":17445,"kupsm_mwh":11882,"reserve_tl":0},"Basit kural":{"energy_tl":222011584,"imbalance_tl":-31279728,"imbalance_cost_tl":8524546,"kupst_tl":2898903,"deviation_mwh":13274,"kupsm_mwh":11303,"reserve_tl":0},"Optimizasyon (tahminli)":{"energy_tl":206577842,"imbalance_tl":-23909240,"imbalance_cost_tl":6057210,"kupst_tl":1958682,"deviation_mwh":8900,"kupsm_mwh":7476,"reserve_tl":117702782},"Teorik üst sınır (mükemmel öngörü)":{"energy_tl":199252838,"imbalance_tl":0,"imbalance_cost_tl":0,"kupst_tl":0,"deviation_mwh":0,"kupsm_mwh":0,"reserve_tl":130012932}}},"f04":{"strategies":[{"name":"Bataryasız","annual_uplift_tl":0,"annual_net_uplift_tl":0,"discharged_mwh":0.0,"eol":null,"efc":null},{"name":"Basit kural","annual_uplift_tl":7531299,"annual_net_uplift_tl":-17303489,"discharged_mwh":15264.2,"eol":19.3,"efc":278.0},{"name":"Optimizasyon (tahminli)","annual_uplift_tl":240254630,"annual_net_uplift_tl":233432149,"discharged_mwh":4193.3,"eol":null,"efc":76.0},{"name":"Teorik üst sınır (mükemmel öngörü)","annual_uplift_tl":280994171,"annual_net_uplift_tl":276418777,"discharged_mwh":2812.2,"eol":null,"efc":51.0}],"market":[{"market":"GÖP arbitrajı (enerji kaydırma)","tl":-14208590},{"market":"PFK/SFK rezervi (frekans)","tl":251035588},{"market":"Dengesizlik maliyeti farkı","tl":5625362},{"market":"KÜPST farkı","tl":-559219},{"market":"Yıpranma maliyeti","tl":-6822481}],"capture":85.5,"settlement":{"Bataryasız":{"energy_tl":208884061,"imbalance_tl":-27238457,"imbalance_cost_tl":11550403,"kupst_tl":1343949,"deviation_mwh":17445,"kupsm_mwh":11882,"reserve_tl":0},"Basit kural":{"energy_tl":222011584,"imbalance_tl":-31279728,"imbalance_cost_tl":8524546,"kupst_tl":2898903,"deviation_mwh":13274,"kupsm_mwh":11303,"reserve_tl":0},"Optimizasyon (tahminli)":{"energy_tl":194675471,"imbalance_tl":-23251606,"imbalance_cost_tl":5925041,"kupst_tl":1903168,"deviation_mwh":8607,"kupsm_mwh":7250,"reserve_tl":251035588},"Teorik üst sınır (mükemmel öngörü)":{"energy_tl":188673581,"imbalance_tl":0,"imbalance_cost_tl":0,"kupst_tl":0,"deviation_mwh":0,"kupsm_mwh":0,"reserve_tl":272622244}}},"f07":{"strategies":[{"name":"Bataryasız","annual_uplift_tl":0,"annual_net_uplift_tl":0,"discharged_mwh":0.0,"eol":null,"efc":null},{"name":"Basit kural","annual_uplift_tl":7531299,"annual_net_uplift_tl":-17303489,"discharged_mwh":15264.2,"eol":19.3,"efc":278.0},{"name":"Optimizasyon (tahminli)","annual_uplift_tl":435745246,"annual_net_uplift_tl":430394132,"discharged_mwh":3288.9,"eol":null,"efc":60.0},{"name":"Teorik üst sınır (mükemmel öngörü)","annual_uplift_tl":488779871,"annual_net_uplift_tl":485420318,"discharged_mwh":2064.9,"eol":null,"efc":38.0}],"market":[{"market":"GÖP arbitrajı (enerji kaydırma)","tl":-33831296},{"market":"PFK/SFK rezervi (frekans)","tl":464377139},{"market":"Dengesizlik maliyeti farkı","tl":6023535},{"market":"KÜPST farkı","tl":-437363},{"market":"Yıpranma maliyeti","tl":-5351113}],"capture":89.1,"settlement":{"Bataryasız":{"energy_tl":208884061,"imbalance_tl":-27238457,"imbalance_cost_tl":11550403,"kupst_tl":1343949,"deviation_mwh":17445,"kupsm_mwh":11882,"reserve_tl":0},"Basit kural":{"energy_tl":222011584,"imbalance_tl":-31279728,"imbalance_cost_tl":8524546,"kupst_tl":2898903,"deviation_mwh":13274,"kupsm_mwh":11303,"reserve_tl":0},"Optimizasyon (tahminli)":{"energy_tl":175052764,"imbalance_tl":-21601691,"imbalance_cost_tl":5526868,"kupst_tl":1781312,"deviation_mwh":8127,"kupsm_mwh":6844,"reserve_tl":464377139},"Teorik üst sınır (mükemmel öngörü)":{"energy_tl":173097816,"imbalance_tl":0,"imbalance_cost_tl":0,"kupst_tl":0,"deviation_mwh":0,"kupsm_mwh":0,"reserve_tl":495983709}}},"f10":{"strategies":[{"name":"Bataryasız","annual_uplift_tl":0,"annual_net_uplift_tl":0,"discharged_mwh":0.0,"eol":null,"efc":null},{"name":"Basit kural","annual_uplift_tl":7531299,"annual_net_uplift_tl":-17303489,"discharged_mwh":15264.2,"eol":19.3,"efc":278.0},{"name":"Optimizasyon (tahminli)","annual_uplift_tl":637083362,"annual_net_uplift_tl":632729939,"discharged_mwh":2675.7,"eol":null,"efc":49.0},{"name":"Teorik üst sınır (mükemmel öngörü)","annual_uplift_tl":702837136,"annual_net_uplift_tl":700176845,"discharged_mwh":1635.1,"eol":null,"efc":30.0}],"market":[{"market":"GÖP arbitrajı (enerji kaydırma)","tl":-43325866},{"market":"PFK/SFK rezervi (frekans)","tl":674720633},{"market":"Dengesizlik maliyeti farkı","tl":6116018},{"market":"KÜPST farkı","tl":-402275},{"market":"Yıpranma maliyeti","tl":-4353423}],"capture":90.6,"settlement":{"Bataryasız":{"energy_tl":208884061,"imbalance_tl":-27238457,"imbalance_cost_tl":11550403,"kupst_tl":1343949,"deviation_mwh":17445,"kupsm_mwh":11882,"reserve_tl":0},"Basit kural":{"energy_tl":222011584,"imbalance_tl":-31279728,"imbalance_cost_tl":8524546,"kupst_tl":2898903,"deviation_mwh":13274,"kupsm_mwh":11303,"reserve_tl":0},"Optimizasyon (tahminli)":{"energy_tl":165558195,"imbalance_tl":-21147587,"imbalance_cost_tl":5434385,"kupst_tl":1746224,"deviation_mwh":7978,"kupsm_mwh":6717,"reserve_tl":674720633},"Teorik üst sınır (mükemmel öngörü)":{"energy_tl":161236017,"imbalance_tl":0,"imbalance_cost_tl":0,"kupst_tl":0,"deviation_mwh":0,"kupsm_mwh":0,"reserve_tl":721902774}}}},"day":{"date":"2025-12-04","ptf":[3150.01,3200.0,2874.33,2687.33,2687.33,2699.99,3245.99,3400.0,3400.0,3400.0,3378.1,3150.0,2769.0,2937.18,3304.73,3400.0,3400.0,3400.0,3400.0,3399.45,3098.01,3349.99,3098.01,3050.01],"pv":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,3.0,8.3,12.1,11.5,14.5,15.2,14.3,9.6,3.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"plan":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.1,8.1,29.3,35.0,29.6,24.1,22.2,25.2,21.4,6.2,0.1,0.0,0.0,0.0,0.0,0.0,0.0],"ch":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"dis":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.02,5.019,21.031,5.091,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"pfk":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"sfk":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"soc":[65.27,65.27,65.27,65.27,65.27,65.27,65.27,65.23,55.53,14.85,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0]},"sz_on":[{"duration_h":0.5,"energy_mwh":25.0,"annual_revenue_tl":322229671,"tl_per_mwh_year":12889187,"cycles_per_day":0.05,"eol_year":null,"capex_tl":174917525,"opex_tl_per_year":2623763,"payback_years":0.5,"irr_pct":181.7,"life_years":20},{"duration_h":1.0,"energy_mwh":50.0,"annual_revenue_tl":595367598,"tl_per_mwh_year":11907352,"cycles_per_day":0.12,"eol_year":null,"capex_tl":349835050,"opex_tl_per_year":5247526,"payback_years":0.6,"irr_pct":167.7,"life_years":20},{"duration_h":2.0,"energy_mwh":100.0,"annual_revenue_tl":925782153,"tl_per_mwh_year":9257822,"cycles_per_day":0.16,"eol_year":null,"capex_tl":699670100,"opex_tl_per_year":10495052,"payback_years":0.8,"irr_pct":129.8,"life_years":20},{"duration_h":4.0,"energy_mwh":200.0,"annual_revenue_tl":1111770042,"tl_per_mwh_year":5558850,"cycles_per_day":0.13,"eol_year":null,"capex_tl":1399340200,"opex_tl_per_year":20990103,"payback_years":1.3,"irr_pct":76.9,"life_years":20}],"capex":{"preset":"ember_proje","label":"Proje toplamı, Çin/ABD dışı (Ember, Ekim 2025)","usd_per_kwh":125.0,"usd_try":50.8851,"fx_date":"03.12.2026","fx_source":"tcmb","tr_adder_share":0.1,"tl_per_mwh":6996701,"url":"https://ember-energy.org/latest-insights/how-cheap-is-battery-storage/","fx_url":"https://www.tcmb.gov.tr/kurlar/today.xml"},"sz_off":[{"duration_h":0.5,"energy_mwh":25.0,"annual_revenue_tl":10484322,"tl_per_mwh_year":419373,"cycles_per_day":0.81,"eol_year":17.1,"capex_tl":174917525,"opex_tl_per_year":2623763,"payback_years":null,"irr_pct":-4.3,"life_years":17},{"duration_h":1.0,"energy_mwh":50.0,"annual_revenue_tl":22481138,"tl_per_mwh_year":449623,"cycles_per_day":0.75,"eol_year":18.4,"capex_tl":349835050,"opex_tl_per_year":5247526,"payback_years":null,"irr_pct":-2.6,"life_years":18},{"duration_h":2.0,"energy_mwh":100.0,"annual_revenue_tl":41520639,"tl_per_mwh_year":415206,"cycles_per_day":0.63,"eol_year":21.5,"capex_tl":699670100,"opex_tl_per_year":10495052,"payback_years":null,"irr_pct":-2.4,"life_years":20},{"duration_h":4.0,"energy_mwh":200.0,"annual_revenue_tl":71563524,"tl_per_mwh_year":357818,"cycles_per_day":0.48,"eol_year":null,"capex_tl":1399340200,"opex_tl_per_year":20990103,"payback_years":null,"irr_pct":-4.3,"life_years":20}],"sz_f04":[{"duration_h":0.5,"energy_mwh":25.0,"annual_revenue_tl":122559066,"tl_per_mwh_year":4902363,"cycles_per_day":0.11,"eol_year":null,"capex_tl":174917525,"opex_tl_per_year":2623763,"payback_years":1.5,"irr_pct":67.5,"life_years":20},{"duration_h":1.0,"energy_mwh":50.0,"annual_revenue_tl":224848149,"tl_per_mwh_year":4496963,"cycles_per_day":0.19,"eol_year":null,"capex_tl":349835050,"opex_tl_per_year":5247526,"payback_years":1.6,"irr_pct":61.7,"life_years":20},{"duration_h":2.0,"energy_mwh":100.0,"annual_revenue_tl":342843874,"tl_per_mwh_year":3428439,"cycles_per_day":0.26,"eol_year":null,"capex_tl":699670100,"opex_tl_per_year":10495052,"payback_years":2.1,"irr_pct":46.4,"life_years":20},{"duration_h":4.0,"energy_mwh":200.0,"annual_revenue_tl":425490391,"tl_per_mwh_year":2127452,"cycles_per_day":0.24,"eol_year":null,"capex_tl":1399340200,"opex_tl_per_year":20990103,"payback_years":3.5,"irr_pct":27.6,"life_years":20}],"field":{"racks":[{"rack":"S3","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":17.3,"top_spread_mv":16.1,"weakest_cell":"S3-C3","hours":2161},{"rack":"S12","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":8.1,"top_spread_mv":18.2,"weakest_cell":"S12-C1","hours":2158},{"rack":"S23","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":2782.3,"top_spread_mv":null,"weakest_cell":"S23-C5","hours":1044},{"rack":"S24","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":14.5,"top_spread_mv":14.1,"weakest_cell":"S24-C6","hours":2161},{"rack":"S25","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":40.9,"top_spread_mv":40.9,"weakest_cell":"S25-C1","hours":2161},{"rack":"S26","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":4.0,"top_spread_mv":7.5,"weakest_cell":"S26-C1","hours":2161},{"rack":"S27","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":2974.2,"top_spread_mv":2974.2,"weakest_cell":"S27-C1","hours":2161},{"rack":"S28","usable_mwh":6.875,"recoverable_mwh":0.0,"fade_mwh":0.0,"soc_spread_pct":0.0,"min_capacity_pct":null,"rest_spread_mv":4.9,"top_spread_mv":null,"weakest_cell":"S28-C1","hours":2161}],"scores":[{"rack":"S3","score":55,"level":"Uyarı","issues":["kendi_desarj"]},{"rack":"S12","score":100,"level":"Normal","issues":[]},{"rack":"S23","score":0,"level":"Kritik","issues":["gerilim_disi","gerilim_disi","gerilim_disi","gerilim_disi","gerilim_disi","gerilim_disi"]},{"rack":"S24","score":100,"level":"Normal","issues":[]},{"rack":"S25","score":100,"level":"Normal","issues":[]},{"rack":"S26","score":100,"level":"Normal","issues":[]},{"rack":"S27","score":40,"level":"Kritik","issues":["gerilim_disi"]},{"rack":"S28","score":100,"level":"Normal","issues":[]}],"anoms":[{"cell":"S23-C5","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":99.0,"severity":"yüksek","detail":{"out_of_range_pct":100.0,"temp_delta_c":0.0,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":30.25}},{"cell":"S23-C7","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":99.0,"severity":"yüksek","detail":{"out_of_range_pct":100.0,"temp_delta_c":0.0,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":30.3}},{"cell":"S27-C7","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":99.0,"severity":"yüksek","detail":{"out_of_range_pct":99.8,"temp_delta_c":-0.01,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":1.18}},{"cell":"S3-C7","type":"kendi_desarj","label":"Kendi kendine deşarj: dinlenme gerilimi günden güne düşüyor","score":96.1,"severity":"yüksek","detail":{"out_of_range_pct":3.7,"temp_delta_c":-0.04,"delta_r_mv_per_c":60.4,"rest_drift_mv_per_day":-4.45}},{"cell":"S23-C1","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":54.7,"severity":"yüksek","detail":{"out_of_range_pct":54.7,"temp_delta_c":0.0,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":-14.68}},{"cell":"S23-C2","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":38.0,"severity":"yüksek","detail":{"out_of_range_pct":38.0,"temp_delta_c":0.0,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":-2.67}},{"cell":"S23-C4","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":25.2,"severity":"yüksek","detail":{"out_of_range_pct":25.2,"temp_delta_c":0.0,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":2.34}},{"cell":"S23-C3","type":"gerilim_disi","label":"Gerilim güvenli aralığın (2,5–3,65 V) dışında: ölü hücre, derin deşarj veya ölçüm hattı arızası","score":5.6,"severity":"yüksek","detail":{"out_of_range_pct":5.6,"temp_delta_c":0.0,"delta_r_mv_per_c":0.0,"rest_drift_mv_per_day":14.0}}],"traces":{"S3-C7":{"voltage_delta_mv":[-0.9,-0.9,-0.9,-0.1,-0.6,-0.9,-0.6,-0.6,-0.6,-0.4,-0.6,-0.6,-0.4,-0.9,-0.4,-0.3,-0.5,-0.8,-0.2,-0.5,-0.9,-0.6,-0.7,-0.9,-0.6,-0.8,-1.1,-0.7,-0.4,-0.6,-0.8,-0.9,-0.3,2.1,-0.5,-13.1,-0.4,-0.4,-0.3,-0.3,-1.1,-0.9,-0.9,-1.2,5.3,-3.5,-2.9,-2.1,-1.1,-2.4,-2.3,-1.9,-0.5,-0.5,0.1,0.7,0.7,0.4,0.3,0.2,0.2,-0.2,-0.0,0.1,0.2,0.3,0.3,0.5,-0.0,-0.0,-0.1,-0.1,0.1,0.2,0.4,0.5,-0.6,0.0,-0.2,-0.3,-0.1,-13.8,-10.5,-7.3,-0.7,-0.7,-0.5,-0.6,-0.2,-0.4,-0.5,-0.5,-1.5,-1.4,-1.5,-1.2,-0.9,-1.3,-1.0,-0.2,-0.5,-1.1,-1.1,-0.9,0.7,-0.5,-0.5,-0.5,-0.4,-0.8,-0.8,-0.7,-1.5,-8.4,-6.5,-5.0,-3.7,-3.6,-2.9,-3.2,-3.2,-2.9,-2.2,-1.7,-1.2,-1.7,-1.5,-1.8,-7.0,-5.1,-3.4,-2.4,2.3,-2.5,-2.6,-2.1,-5.0,-2.9,-3.1,-2.3,-1.5,-0.5,-0.2,0.2,-1.2,-0.7,-0.5,-0.3,-0.3,-0.4,-1.2,-1.2,-0.9,-0.9,-0.6,-0.6,1.8,-0.3,1.0,1.3,0.1,-0.1,-0.2,0.0,0.8,0.2,-0.0,-0.1,0.3,-1.8,0.5,1.1,-2.9,0.5,0.0,0.1,-0.2,-0.2,-0.7,-0.1,-0.7,-0.9,-1.3,-0.7,-0.1,1.8,1.8,0.5,-0.6,-1.4,-1.9,-0.2,-0.3,-0.0,0.1,-0.1,-0.5,0.7,0.3,-1.5,-2.9,0.6,-6.1,-8.0,-4.1,-4.4,-4.8,-7.7,-25.5,-80.9,-195.8,-5.1,-0.5,0.2,-3.4,-1.7,0.1,-0.4,-0.5,-1.6,-2.2,-0.3,-0.4,-3.1,-0.2,-14.0,26.4,23.3,-21.3,37.7,-162.5,-558.7,-808.3,27.6,-922.6,-913.3,-333.0,22.6,21.5,15.6,-23.4,7.0,-5.8,14.4,-8.2,22.6,16.0,20.6,2.1,-110.0,-1036.2,-376.4,21.9,22.1,15.4,12.5,9.9,-59.5,-143.6,2.6,5.1,4.2,3.6,3.8,3.4,-3.4,-188.8,-62.3,-25.1,-165.6,-109.5,-166.7,-157.3,-107.3,-58.0,-89.6,-2307.4,-3071.0,-36.3,-41.4,-165.5,-66.4,-59.7,-243.7,-90.5,-171.4,-66.6,-171.3,-402.1,-207.0,-187.1,-468.7,-229.0,-152.4,-46.2,-415.2,-113.5,-59.7,-60.9,-52.3,-26.7,-115.3,-119.5,-123.7,-92.5,-1520.9,-1337.6,-1306.4,-1331.9,-1543.5,-1392.2,-396.3,-437.3,-448.4,-732.8,-833.1,-669.9,-244.4,-184.7,-240.0,-247.6,-246.0,-226.1,-294.2,-299.7,-309.3,-156.0,-176.3,-170.0,-172.7,-172.7,-200.5,-202.6,-109.9,-290.7,-257.8,-264.1,-294.7,-278.6,-300.4,-277.9,-286.6,-281.3,-275.1,-281.0,-275.2,-280.4,-282.8,-314.3,-218.9,-220.1,-223.0,-36.1,-45.5,-49.2,-50.3,-52.8,-52.5,-53.4,-54.0,-96.6],"temp_delta":[0.0,0.01,-0.01,-0.04,-0.04,0.12,0.07,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.01,-0.01,0.0,0.0,0.0,0.02,0.0,0.0,-0.08,0.0,0.0,0.0,-0.57,-1.0,-1.57,-1.5,-0.5,-0.82,-0.63,-0.38,0.0,0.0,-0.08,-0.1,-2.11,-1.98,-1.6,-0.97,1.96,0.32,-1.11,-0.26,-0.13,-1.0,-0.88,-0.04,0.58,-0.0,-0.0,0.0,1.81,-0.01,-1.04,-1.5,-1.0,-0.41,-1.22,-0.19,1.97,0.01,-1.88,-0.49,1.82,0.0,-1.0,0.27,1.28,1.0,0.06,0.0,0.39,-0.09,-0.51,-0.44,0.03,-1.65,-2.95,0.17,1.38,-0.16,-1.74,-0.77,1.0,-0.27,-2.47,-1.78,-0.35,-0.29,-1.49,-1.02,0.95,0.0,-1.28,0.05,0.45,-1.35,-1.5,0.89,0.0,-1.0,-0.93,-0.84,-0.08,-1.01,-1.0,-1.74,-0.68,-0.49,-1.0,-0.98,0.0,0.0,-0.85,-0.3,0.17,0.0,-0.05,0.0,0.25,1.0,0.12,1.98,-0.99,-2.0,-2.5,-3.17,-1.87,-2.39,-2.28,-2.52,-2.31,-1.43,-1.54,-2.5,-1.06,-1.97,-2.14,-0.5,0.27,-1.03,-2.2,-0.66,-0.52,-0.19,-1.5,0.41,0.0,-1.0,-1.0,-0.03,0.05,-0.95,-1.46,-0.13,0.01,-0.0,-0.86,-0.21,0.97,-0.82,-1.0,-1.0,0.0,0.42,0.0,0.0,0.92,0.41,-0.9,0.0,1.97,1.0,0.0,1.0,0.75,0.77,0.0,-1.11,-1.0,-2.54,-3.34,-2.7,-1.71,-1.29,-0.56,0.0,0.0,0.39,-0.03,-2.39,-2.49,-2.38,-1.5,-1.28,-0.5,-0.5,-0.02,-1.0,0.0,0.0,-0.11,-1.98,-0.38,-0.9,-1.17,-1.03,0.0,0.0,-0.47,-0.76,-0.46,-0.39,-0.0,-1.14,-1.26,-1.79,-1.54,-4.93,-3.41,-2.45,-2.72,-1.52,-1.37,-0.77,-1.12,-0.78,-0.5,0.0,-0.99,-2.13,-1.14,-3.42,-4.11,-1.35,-1.48,-3.5,-4.08,-0.99,0.14,-0.6,-0.89,-0.55,1.0,-0.3,-2.56,-0.2,0.98,-0.62,-1.92,-1.25,0.0,0.0,-1.64,1.65,3.39,0.92,-1.67,0.0,1.0,0.08,0.0,-0.44,1.0,0.0,-0.5,-0.26,0.0,0.0,-1.0,-0.18,0.02,0.0,-1.0,0.0,0.22,0.37,-0.28,0.0,0.58,0.0,-0.05,-0.52,1.0,0.0,-0.62,0.15,0.0,0.0,-0.13,-0.32,0.0,0.0,0.95,0.0,0.99,0.0,0.0,0.0,0.08,0.0,0.0,0.0,0.23,0.0,0.0,-0.09,-0.23,0.0,0.0,-0.86,0.0,0.0,0.0,-0.09,0.0,0.0,0.0,-0.29,0.0,0.0,0.0,0.0,0.0,0.0,-0.98,-0.11,0.0,0.0,-0.52,0.0,0.01,0.0,-0.55,0.0,0.02,0.0,0.0,0.0,0.0,0.0,0.0,-0.28,0.0,0.0,-0.9,-0.11,0.0,0.0,-0.01,0.0]},"S23-C5":{"voltage_delta_mv":[-2182.1,-3005.1,-2998.1,-2993.3,-2987.3,-2982.8,-2978.7,-2974.8,-2971.3,-2968.6,-2966.1,-2963.7,-2962.0,-2959.1,-2958.8,-2958.9,-2953.9,-2952.0,-2949.5,-2947.4,-2942.8,-2937.4,-2933.4,-2928.7,-2924.1,-2919.7,-2916.6,-2913.2,-2906.6,-2901.7,-2897.4,-2892.6,-2882.5,-2871.8,-2862.4,-2850.9,-2840.1,-2828.7,-2816.1,-2802.7,-2786.8,-2771.2,-2754.7,-2742.2,-2740.4,-2737.1,-2733.7,-2729.8,-2724.9,-2719.7,-2716.8,-2713.2,-2706.9,-2702.2,-2698.6,-2695.1,-2688.4,-2683.4,-2680.3,-2675.1,-2669.9,-2664.4,-2659.0,-2654.1,-2647.0,-2640.9,-2635.0,-2629.4,-2622.9,-2616.1,-2610.3,-2603.9,-2596.7,-2588.7,-2581.5,-2574.1,-2564.9,-2555.2,-2548.3,-2545.6,-2539.3,-2534.9,-2530.2,-2526.6,-2520.7,-2514.9,-2510.5,-2506.5,-2500.3,-2494.6,-2491.1,-2485.5,-2478.5,-2472.3,-2467.4,-2461.7,-2455.3,-2449.3,-2444.1,-2437.6,-2430.6,-2422.7,-2415.9,-2408.4,-2400.3,-2392.2,-2385.0,-2377.1,-2369.2,-2360.9,-2354.1,-2346.0,-2337.4,-2329.3,-2321.4,-2314.5,-2304.6,-2296.0,-2288.5,-2281.2,-2272.2,-2264.5,-2258.1,-2250.7,-2241.9,-2232.0,-2223.0,-2212.0,-2200.7,-2190.6,-2182.2,-2172.1,-2160.0,-2148.8,-2139.1,-2129.0,-2116.5,-2106.0,-2097.2,-2086.3,-2073.9,-2064.1,-2055.7,-2043.8,-2029.9,-2018.9,-2011.0,-1998.1,-1983.5,-1973.3,-1964.3,-1952.1,-1936.3,-1927.5,-1918.9,-1904.2,-1886.8,-1875.7,-1864.4,-1847.1,-1827.7,-1815.1,-1801.0,-1779.4,-1757.3,-1741.4,-1724.9,-1702.7,-1680.2,-1664.9,-1649.4,-1629.0,-1607.9,-1590.9],"temp_delta":[0.27,0.07,0.05,0.0,-0.01,-0.43,-0.02,0.0,-0.42,0.0,0.0,-0.12,0.0,-0.02,-0.01,-0.38,-0.29,0.0,0.0,0.0,0.0,0.0,-0.01,-0.35,-0.02,-0.02,0.0,-0.5,-0.02,0.0,0.0,-0.41,-0.65,0.0,0.0,-0.08,0.0,-0.04,-0.38,-0.12,-0.49,-0.03,-0.5,0.0,0.0,0.0,-0.45,0.0,0.0,0.0,0.0,0.0,-0.38,-0.01,0.0,-0.25,-0.07,0.0,0.0,0.0,0.0,-0.07,0.0,0.0,-0.15,0.0,0.0,-0.5,-0.06,-0.52,0.0,0.0,-0.11,-0.09,0.0,-0.14,-0.18,0.0,0.0,-0.01,0.0,0.0,0.0,0.0,-0.17,0.02,-0.07,0.0,0.0,0.0,0.0,0.0,-0.24,0.0,0.0,0.0,-0.42,0.0,0.0,-0.5,0.0,0.0,0.0,-0.43,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.28,0.0,0.0,-0.14,-0.29,0.0,-0.12,0.0,-0.26,0.0,0.0,0.0,0.0,0.0,-0.27,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.15,0.0,0.0,-0.18,0.0,-0.4,-0.38,0.0,0.0,0.0,0.0,0.0,0.0,-0.14,0.0,0.0,0.0,0.0,-0.01,0.0,0.0,0.0,-0.07,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"S27-C7":{"voltage_delta_mv":[-2987.6,-2960.2,-2979.8,-2968.2,-2968.1,-2967.6,-2965.9,-2965.3,-2968.0,-2967.3,-2962.1,-2955.7,-2955.7,-2957.0,-2958.8,-2958.5,-2994.8,-2991.4,-2988.9,-2980.9,-2979.8,-2980.0,-2979.8,-2974.5,-2950.8,-2951.9,-2946.0,-2937.8,-2964.6,-2958.7,-2930.9,-2939.5,-2961.9,-2969.2,-2973.3,-2979.8,-2939.2,-2974.1,-2941.8,-2953.9,-2959.3,-2969.4,-2956.3,-2910.7,-2923.9,-2952.1,-2968.7,-2943.2,-2982.7,-2950.7,-2963.3,-2991.8,-2993.3,-2987.8,-2979.7,-2978.1,-2946.9,-2994.6,-2977.7,-2997.4,-2994.7,-2992.7,-2991.7,-2992.7,-2991.8,-2988.1,-2984.6,-2985.0,-2986.1,-2990.5,-2989.1,-2994.5,-2989.5,-2990.5,-2964.6,-2968.4,-2946.3,-2938.2,-2980.5,-2992.2,-2989.3,-2992.6,-2989.7,-2985.7,-2996.2,-2986.1,-2964.9,-2976.0,-2961.4,-2969.7,-2976.0,-2992.6,-2992.0,-2991.5,-2993.4,-2988.6,-2933.5,-2961.0,-2969.5,-2963.9,-2962.7,-2967.2,-2969.3,-2967.4,-2963.6,-2963.5,-2966.0,-2981.8,-2987.1,-2987.2,-2995.9,-2993.9,-2988.6,-2978.9,-2975.8,-2979.9,-2978.9,-2976.1,-2979.5,-2971.5,-2994.1,-2991.8,-2993.8,-2994.9,-2992.8,-2992.3,-2993.2,-2990.8,-2991.9,-2992.3,-2991.3,-2988.7,-2988.3,-2990.6,-2975.1,-2974.2,-2979.4,-2974.5,-2988.8,-2990.4,-2986.8,-2985.9,-2985.5,-2983.5,-2984.3,-2986.8,-2966.6,-2983.9,-2977.4,-2980.3,-2980.5,-2975.9,-3000.3,-3008.0,-3008.4,-3007.3,-2999.1,-2998.0,-2999.3,-3000.9,-2999.4,-2993.3,-2988.7,-2996.1,-3005.7,-3005.1,-3000.3,-3001.1,-3000.8,-2998.9,-2998.5,-2998.5,-3002.3,-3001.8,-2999.5,-2998.7,-2997.7,-2997.7,-2996.3,-2994.9,-2992.9,-2992.7,-2992.1,-2993.6,-2993.0,-2992.4,-2991.9,-2991.2,-2990.7,-2990.2,-2989.5,-2989.2,-2988.7,-2988.1,-2987.6,-2987.4,-2986.1,-2986.0,-2985.6,-2985.1,-2984.8,-2985.0,-2984.9,-2986.0,-2985.2,-2985.0,-2984.3,-2981.2,-2975.6,-2980.6,-2979.7,-2980.4,-2980.6,-2981.6,-2980.7,-2980.9,-2980.5,-2979.6,-2978.9,-2978.7,-2977.1,-2978.6,-2978.3,-2976.5,-2976.9,-2977.0,-2972.3,-2973.0,-2972.1,-2970.1,-2975.7,-2972.1,-2977.5,-2976.4,-2975.9,-2975.7,-2973.6,-2973.0,-2972.2,-2970.8,-2970.9,-2971.2,-2971.8,-2969.3,-2969.2,-2968.8,-2968.4,-2966.3,-2966.7,-2965.2,-2966.0,-2967.0,-2968.5,-2966.3,-2967.4,-2965.2,-2964.7,-2965.0,-2964.4,-2957.7,-2959.7,-2963.0,-2960.7,-2961.6,-2960.2,-2961.2,-2960.9,-2960.2,-2956.7,-2956.6,-2956.6,-2951.2,-2949.2,-2898.7,-2901.7,-2906.9,-2906.6,-2923.7,-2926.9,-2929.9,-2929.7,-2920.2,-2922.0,-2921.0,-2922.9,-2927.3,-2869.6,-2849.3,-2826.6,-2916.2,-2923.1,-2916.0,-2871.8,-2864.9,-2883.2,-2877.8,-2879.6,-2877.3,-2880.3,-2871.2,-2885.9,-2873.8,-2861.3,-2874.4,-2880.0,-2873.5,-2871.7,-2865.6,-2882.9,-2863.4,-2869.5,-2885.5,-2877.8,-2888.1,-2896.0,-2891.6,-2890.8,-2884.9,-2882.9,-2850.0,-2837.8,-2842.4,-2864.0,-2831.9,-2821.8,-2841.5,-2854.8,-2846.0,-2867.3,-2890.1,-2884.6,-2878.4,-2879.1,-2884.3,-2885.2,-2879.0,-2886.1,-2872.2,-2856.6,-2870.5,-2876.1,-2875.5,-2873.7,-2874.3,-2863.1,-2867.6,-2895.1,-2886.9,-2888.4,-2879.1,-2871.6,-2878.8,-2864.4,-2868.2,-2864.5,-2862.4,-2864.4,-2816.7,-2834.1,-2849.5,-3014.0],"temp_delta":[-0.02,-0.01,-0.03,-0.15,-0.16,-0.22,-0.14,-0.05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.01,-0.01,-0.18,-0.43,-0.27,-0.12,-0.06,-0.05,0.0,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,-0.14,-0.38,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.18,-0.3,-0.28,-0.22,-0.11,-0.06,0.0,0.0,0.0,0.0,0.0,0.0,-0.01,-0.04,-0.12,-0.28,-0.27,-0.12,-0.1,-0.1,-0.17,-0.23,-0.33,-0.28,-0.37,-0.34,-0.34,-0.23,-0.1,0.0,0.0,0.0,0.0,-0.05,-0.12,-0.08,-0.03,0.0,0.0,0.0,0.0,0.0,-0.01,-0.02,-0.09,-0.13,-0.23,-0.34,-0.29,-0.38,-0.23,-0.3,-0.24,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.01,-0.12,-0.3,-0.38,-0.36,-0.34,-0.22,-0.16,-0.15,-0.03,-0.02,-0.05,-0.02,-0.01,0.0,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.02,-0.02,-0.07,-0.18,-0.4,-0.22,-0.05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.02,-0.01,-0.14,-0.26,-0.32,-0.27,-0.32,-0.23,-0.15,-0.01,0.0,0.0,-0.01,0.0,0.0,0.0,0.0,0.0,-0.01,0.0,0.0,0.0,-0.01,-0.01,-0.01,-0.01,0.0,-0.03,-0.08,-0.13,-0.02,-0.03,-0.02,-0.02,-0.01,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.01,0.0,-0.01,0.0,0.0,0.0,0.0,0.0,0.0,-0.01,-0.04,-0.37,-0.4,-0.06,0.0,-0.01,-0.04,-0.14,-0.24,-0.1,0.0,-0.02,-0.01,0.0,0.0,-0.02,-0.01,-0.02,-0.03,0.0,-0.07,-0.1,-0.07,-0.11,-0.08,0.0,-0.03,0.0,-0.12,-0.32,-0.39,-0.03,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.03,-0.24,-0.4,-0.3,-0.22,-0.03,-0.02,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.05,-0.22,-0.36,-0.39,-0.39,-0.37,-0.4,-0.44,-0.35,-0.4,-0.44,-0.28,-0.12,-0.09,-0.09,-0.05,-0.05,-0.06,-0.18,-0.21,-0.02,0.0,-0.02,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.03,-0.29,-0.46,-0.22,-0.01,-0.07,-0.21,-0.31,-0.04,0.0,0.0,-0.48,-0.25,0.0,0.0,-0.47,0.0,0.0,-0.01,0.0,0.0,-0.13,-0.33,-0.11,-0.29,-0.04,-0.03,-0.17,-0.03,0.0,0.0,0.0,6.38]}}},"tradeoff":[{"deg_cost":0,"annual_uplift_tl":35075050,"efc_per_year":729.0,"eol_year":5.6},{"deg_cost":250,"annual_uplift_tl":34271553,"efc_per_year":597.0,"eol_year":7.4},{"deg_cost":500,"annual_uplift_tl":31845444,"efc_per_year":478.0,"eol_year":9.7},{"deg_cost":750,"annual_uplift_tl":29862049,"efc_per_year":392.0,"eol_year":12.1},{"deg_cost":1000,"annual_uplift_tl":28511288,"efc_per_year":336.0,"eol_year":14.5},{"deg_cost":1500,"annual_uplift_tl":25371840,"efc_per_year":281.0,"eol_year":17.8},{"deg_cost":1627,"annual_uplift_tl":24636933,"efc_per_year":269.0,"eol_year":18.8},{"deg_cost":2000,"annual_uplift_tl":23075273,"efc_per_year":241.0,"eol_year":21.2},{"deg_cost":3000,"annual_uplift_tl":15328211,"efc_per_year":166.0,"eol_year":null}]};
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => v.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const M = v => fmt(v / 1e6, 1) + " M₺";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const css = n => `var(${n})`;
+
+/* ---------- sol pencere ---------- */
+const TABS = ["Genel bakış", "Gelir", "Şarj planı", "Yatırım", "Batarya sağlığı", "Garanti", "Görevler", "Veri kaynakları"];
+const SCREENS = {
+  genel: ["Genel bakış", "Genel bakış", ["genel_kpi"], "Göstergeler: MW başına net katkı, yakalama oranı, döngü, verim, saha güvenlik skoru, açık görev."],
+  genel2: ["Gelir ve alarm", "Genel bakış", ["genel_gelir", "genel_alarm"], "Gelirin kalemlere dağılımı ve yıllık TL etkisine göre sıralı alarmlar."],
+  plan: ["Şarj planı", "Şarj planı", ["plan"], "Saatlik fiyat ve tahmini, gerçek üretim ve KGÜP, şarj/deşarj, PFK/SFK'ya ayrılan güç ve doluluk."],
+  gelir: ["Strateji", "Gelir", ["gelir_kart"], "Dört strateji, tam yıl: bataryasız, basit kural, bizim optimizasyon, teorik üst sınır."],
+  odunlesim: ["Ödünleşim", "Gelir", ["gelir_odunlesim", "gelir_kart_arbitraj"], "Yalnız arbitraj senaryosu: yıpranmaya biçilen değer arttıkça gelir düşer, ömür uzar."],
+  yatirim: ["Yatırım", "Yatırım", ["yatirim", "yatirim_model"], "Batarya boyutuna göre gelir, geri ödeme ve iç verim; altta sözleşme modelleri."],
+  saha: ["Saha verisi", "Batarya sağlığı", ["saha_skor", "saha_tablo", "saha_alarm"], "Gerçek saha verisi: sistem skorları, hücre gerilim farkları ve kök nedenli alarmlar."],
+  hucre: ["Hücre", "Batarya sağlığı", ["saha_hucre", "saha_seri"], "Hücre ısı haritası, SoH projeksiyonu ve sorunlu hücrenin zaman serisi."],
+  garanti: ["Garanti, görev", "Garanti", ["garanti", "gorevler"], "Garanti limitleri ve alarmlardan açılan bakım görevleri."],
+  kaynak: ["Kaynaklar", "Veri kaynakları", ["kaynaklar"], "Her girdinin değeri, türü ve kaynağı; linkler tıklanabilir."],
+};
+let cur = null;
+function show(k) {
+  if (k === cur) return; cur = k;
+  const [, tab, imgs, cap] = SCREENS[k];
+  $("wtabs").innerHTML = TABS.map(t => `<b class="${t === tab ? "on" : ""}">${t}</b>`).join("");
+  $("wbody").innerHTML = imgs.map(i => `<img src="img/${i}.png" alt="${esc(cap)}" loading="lazy">`).join("");
+  $("wbody").scrollTop = 0;
+  $("wbody").querySelectorAll("img").forEach(im => { const on = () => requestAnimationFrame(() => im.classList.add("in")); im.complete ? on() : im.addEventListener("load", on); });
+  $("cap").textContent = cap;
+  document.querySelectorAll("#snav button").forEach(b => b.classList.toggle("on", b.dataset.s === k));
+}
+$("snav").innerHTML = Object.entries(SCREENS).map(([k, v]) => `<button type="button" data-s="${k}">${v[0]}</button>`).join("");
+$("snav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.s); });
+$("wbody").addEventListener("click", e => { if (e.target.tagName === "IMG") { $("lbImg").src = e.target.src; $("lb").classList.add("on"); } });
+$("lb").addEventListener("click", () => $("lb").classList.remove("on"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("lb").classList.remove("on"); });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(e.target.dataset.screen); }), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("section[data-screen]").forEach(s => io.observe(s));
+show("genel");
+
+/* ---------- grafik yardımcıları ---------- */
+function chart(id, draw) { const box = $(id); const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); box.appendChild(s); const f = () => draw(s, s.clientWidth, s.clientHeight); const ro = new ResizeObserver(f); ro.observe(s); return f; }
+const path = (pts) => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+function axes(W, H, L, B, T, ymax, step, unit) {
+  let g = "";
+  for (let v = 0; v <= ymax + 1e-9; v += step) { const y = T + (H - T - B) * (1 - v / ymax); g += `<line x1="${L}" x2="${W - 6}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}${unit || ""}</text>`; }
+  return g;
+}
+
+/* 1 · saatlik fiyat */
+$("per").textContent = D.period.map(d => d.split("-").reverse().join(".")).join("–");
+$("zeroH").textContent = fmt(D.zero_hours);
+chart("cHour", (s, W, H) => {
+  const L = 46, B = 24, T = 10, ymax = 4000, x = i => L + (W - L - 10) * i / 23, y = v => T + (H - T - B) * (1 - v / ymax);
+  let g = axes(W, H, L, B, T, ymax, 1000);
+  for (let h = 0; h < 24; h += W < 520 ? 6 : 3) g += `<text x="${x(h)}" y="${H - 6}" text-anchor="middle">${String(h).padStart(2, "0")}:00</text>`;
+  g += `<path d="${path(D.hour_avg_summer.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--sun)" stroke-width="2.5"/>`;
+  g += `<path d="${path(D.hour_avg.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--blue)" stroke-width="2.5"/>`;
+  const a = D.hour_avg_summer[12], b = D.hour_avg_summer[20];
+  g += `<text x="${x(12)}" y="${y(a) + 18}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmt(a)} ₺</text><text x="${x(20)}" y="${y(b) - 8}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmt(b)} ₺</text>`;
+  s.innerHTML = g;
+});
+
+/* 3 · örnek gün ve dengesizlik */
+const dy = D.day;
+$("dayNote").textContent = `${dy.date.split("-").reverse().join(".")}: bulutlu bir kış günü. Plan ${fmt(dy.plan.reduce((a, b) => a + b, 0))} MWh, gerçekleşen ${fmt(dy.pv.reduce((a, b) => a + b, 0))} MWh. Batarya eksik kalan sabah saatlerini boşalarak kapattı (yalnız arbitraj senaryosu, 50 MW santral).`;
+chart("cDay", (s, W, H) => {
+  const L = 40, B = 24, T = 10, ymax = 40, x = i => L + (W - L - 10) * (i + .5) / 24, y = v => T + (H - T - B) * (1 - v / ymax), bw = (W - L - 10) / 24 * .62;
+  let g = axes(W, H, L, B, T, ymax, 10, "");
+  for (let h = 0; h < 24; h += W < 520 ? 6 : 3) g += `<text x="${x(h)}" y="${H - 6}" text-anchor="middle">${String(h).padStart(2, "0")}:00</text>`;
+  dy.dis.forEach((v, i) => { if (v > .05) g += `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="2" style="fill:var(--teal)" opacity=".85"/>`; });
+  g += `<path d="${path(dy.plan.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--sun)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  g += `<path d="${path(dy.pv.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--muted)" stroke-width="2.5"/>`;
+  g += `<text x="${L + 4}" y="${T + 12}">MW</text>`;
+  s.innerHTML = g;
+});
+const st = D.scen.f10.settlement, base = st["Bataryasız"], opt = st["Optimizasyon (tahminli)"];
+$("dev").textContent = `${fmt(base.deviation_mwh / 1000, 1)} → ${fmt(opt.deviation_mwh / 1000, 1)} GWh`;
+$("imbc").textContent = `${fmt(base.imbalance_cost_tl / 1e6, 1)} → ${fmt(opt.imbalance_cost_tl / 1e6, 1)} M₺`;
+$("kup").textContent = `${fmt(base.kupst_tl / 1e6, 1)} → ${fmt(opt.kupst_tl / 1e6, 1)} M₺`;
+
+/* 4 · rezerv */
+$("pq").textContent = fmt(D.reserve_avg.pq); $("sq").textContent = fmt(D.reserve_avg.sq);
+chart("cRes", (s, W, H) => {
+  const r = D.reserve_monthly, L = 46, B = 24, T = 10, ymax = 6000, x = i => L + (W - L - 14) * i / (r.length - 1), y = v => T + (H - T - B) * (1 - v / ymax);
+  let g = axes(W, H, L, B, T, ymax, 2000);
+  const AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  r.forEach((m, i) => { if (W > 520 || i % 2 === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${AY[+m[0].slice(5) - 1]}</text>`; });
+  g += `<path d="${path(r.map((m, i) => [x(i), y(m[2])]))}" fill="none" style="stroke:var(--sun)" stroke-width="2.5"/>`;
+  g += `<path d="${path(r.map((m, i) => [x(i), y(m[1])]))}" fill="none" style="stroke:var(--violet)" stroke-width="2.5"/>`;
+  s.innerHTML = g;
+});
+const SC = [["f10", "Gerçekleşen fiyat (2025–26)", "yok (gerçekleşen fiyat)"], ["f07", "Fiyat −%30", "−%30"], ["f04", "Fiyat −%60", "−%60"], ["f02", "Fiyat −%80", "−%80"], ["off", "Rezerv yok, yalnız arbitraj", "rezerv yok"]];
+const net = k => D.scen[k].strategies.find(s => s.name.startsWith("Optimizasyon")).annual_net_uplift_tl;
+function drawSc() {
+  const i = +$("sF").value, mx = net("f10");
+  $("lF").textContent = SC[i][2];
+  $("scRows").innerHTML = SC.map(([k, l], j) => `<div class="row ${j === i ? "on" : "dim"}"><span>${l}</span><div class="tr"><i style="width:${Math.max(net(k) / mx * 100, .6)}%;background:${k === "off" ? css("--muted") : css("--teal")}"></i></div><span class="v">${M(net(k))}</span></div>`).join("")
+    + `<div class="row"><span>Basit kural (öğlen şarj, akşam sat)</span><div class="tr"></div><span class="v neg">${M(D.scen.off.strategies.find(s => s.name === "Basit kural").annual_net_uplift_tl)}</span></div>`;
+}
+$("sF").addEventListener("input", drawSc); drawSc();
+
+/* 5 · ödünleşim (yalnız arbitraj) */
+const TP = D.tradeoff;
+$("deg").textContent = fmt(D.deg_cost) + " ₺/MWh";
+function drawT() {
+  const p = TP[+$("sD").value];
+  $("lD").textContent = fmt(p.deg_cost) + " ₺/MWh" + (p.deg_cost === Math.round(D.deg_cost) ? " (türetilen)" : "");
+  $("tR").textContent = M(p.annual_uplift_tl); $("tC").textContent = fmt(p.efc_per_year); $("tL").textContent = p.eol_year ? fmt(p.eol_year, 1) + " yıl" : "20+ yıl";
+  const z = TP[0];
+  $("tTxt").innerHTML = `Yıpranmayı yok saymak (0 ₺) ${M(z.annual_uplift_tl)} getirip bataryayı <b>${fmt(z.eol_year, 1)} yılda</b> bitirir. Bu ayarda ${p.annual_uplift_tl < z.annual_uplift_tl ? `${M(z.annual_uplift_tl - p.annual_uplift_tl)} gelirden vazgeçip ömrü ` : "ömür "}<b>${p.eol_year ? fmt(p.eol_year, 1) + " yıla" : "20 yılın üstüne"}</b> çıkarıyoruz.`;
+}
+$("sD").addEventListener("input", drawT); drawT();
+
+/* 6 · yatırım */
+function drawSz(k) {
+  $("szT").innerHTML = D[k].map(r => `<tr><td>${fmt(r.duration_h, 1)} saat · ${fmt(r.energy_mwh)} MWh</td><td class="r">${M(r.capex_tl)}</td><td class="r">${M(r.annual_revenue_tl)}</td><td class="r ${r.payback_years == null ? "neg" : ""}">${r.payback_years == null ? "ödemiyor" : fmt(r.payback_years, 1) + " yıl"}</td><td class="r ${r.irr_pct < 0 ? "neg" : "pos"}">${r.irr_pct == null ? "—" : (r.irr_pct < 0 ? "−%" + fmt(-r.irr_pct, 1) : "%" + fmt(r.irr_pct, 1))}</td></tr>`).join("");
+  document.querySelectorAll("#szBtns button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+}
+$("szBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b) drawSz(b.dataset.k); });
+drawSz("sz_on");
+const c = D.capex;
+$("capNote").textContent = `Yatırım: $${fmt(c.usd_per_kwh)}/kWh (${c.label}) × ${fmt(c.usd_try, 2)} ₺/$ (TCMB, ${c.fx_date}) × (1 + %${Math.round(c.tr_adder_share * 100)} Türkiye ek kalemleri, varsayım) = ${M(c.tl_per_mwh)}/MWh. Bugünkü rezerv fiyatının ömür boyu süreceği varsayımı gerçekçi değil; −%60 senaryosu daha temkinli bir okuma.`;
+
+/* 7-8 · saha */
+const sc = Object.fromEntries(D.field.scores.map(s => [s.rack, s]));
+const LBL = { gerilim_disi: "ölü hücre / kopuk hat", kendi_desarj: "kendi deşarj", ic_direnc: "iç direnç", termal: "ısıl" };
+$("fT").innerHTML = D.field.racks.map(r => { const s = sc[r.rack], iss = D.field.anoms.filter(a => a.cell.startsWith(r.rack + "-")); return `<tr><td><b>${esc(r.rack)}</b></td><td class="r ${r.rest_spread_mv > 100 ? "neg" : ""}">${fmt(r.rest_spread_mv)} mV</td><td>${iss.length ? iss.map(a => `${esc(a.cell.split("-")[1])}: ${LBL[a.type] || esc(a.type)}`).join(", ") : "—"}</td><td class="r ${s.score < 50 ? "neg" : s.score < 85 ? "" : "pos"}">${s.score}</td></tr>`; }).join("");
+const TRN = { "S27-C7": "S27-C7: hücre sürekli ~0,3 V gösteriyor, komşuları ~3,3 V. Ölü hücre ya da kopuk ölçüm hattı: rafı şarja kapatıp ölçümle doğrulamak gerekir.", "S3-C7": "S3-C7: dinlenme gerilimi komşularına göre her gün biraz daha düşüyor: kendi kendine boşalma, iç kısa devre riski.", "S23-C5": "S23-C5: gerilim sıfıra yakın; aynı sistemde başka hücreler de güvenli aralığın dışında: derin deşarj." };
+const trKeys = ["S27-C7", "S3-C7", "S23-C5"].filter(k => D.field.traces[k]);
+$("trBtns").innerHTML = trKeys.map((k, i) => `<button type="button" data-k="${k}" aria-pressed="${i === 0}">${k}</button>`).join("");
+let trK = trKeys[0];
+const drawTr = chart("cTr", (s, W, H) => {
+  const v = D.field.traces[trK].voltage_delta_mv, L = 74, B = 22, T = 12;
+  let lo = Math.min(0, ...v), hi = Math.max(0, ...v); const pad = (hi - lo) * .1 || 5; lo -= pad; hi += pad;
+  const x = i => L + (W - L - 10) * i / (v.length - 1), y = u => T + (H - T - B) * (1 - (u - lo) / (hi - lo));
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const u = lo + (hi - lo) * k / 4; g += `<line x1="${L}" x2="${W - 6}" y1="${y(u)}" y2="${y(u)}" style="stroke:var(--line)"/><text x="${L - 6}" y="${y(u) + 4}" text-anchor="end">${fmt(u)} mV</text>`; }
+  g += `<line x1="${L}" x2="${W - 6}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--ink2)" stroke-dasharray="4 4"/>`;
+  g += `<path d="${path(v.map((u, i) => [x(i), y(u)]))}" fill="none" style="stroke:var(--red)" stroke-width="2"/>`;
+  g += `<text x="${L}" y="${H - 4}">son 90 gün →</text>`;
+  s.innerHTML = g;
+});
+function setTr(k) { trK = k; $("trNote").textContent = TRN[k] + " Çizgi: hücre gerilimi eksi sistemdeki hücrelerin medyanı."; document.querySelectorAll("#trBtns button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); drawTr(); }
+$("trBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTr(b.dataset.k); });
+setTr(trK);
+
+/* 10 · kaynaklar */
+const KD = { gercek: ["Gerçek veri", "g"], kaynakli: ["Yayınlanmış kaynak", "k"], varsayim: ["Varsayım", "v"] }, ORD = { gercek: 0, kaynakli: 1, varsayim: 2 };
+$("srcT").innerHTML = [...D.inputs].sort((a, b) => ORD[a.kind] - ORD[b.kind]).map(r => `<tr><td><b>${esc(r.label)}</b></td><td><span class="tag ${KD[r.kind][1]}">${KD[r.kind][0]}</span></td><td>${r.url ? `<a href="${esc(r.url)}">${esc(r.source)}</a>` : esc(r.source)}</td></tr>`).join("");
+$("realPct").textContent = D.inputs_summary.real_share_pct;
+}
+</script>
+</body>
+</html>

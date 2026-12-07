@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batarya Platformu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: bir enerji yatırım komitesine sunulan iş raporu; sakin, kesin, rakam önde.
+   IDEA: santralin kontrol odası: solda canlı uygulama penceresi, sağda kaydırdıkça ilerleyen dosya.
+   PICTURE: soldaki tarayıcı penceresi; bölüme göre uygulamanın ilgili sekmesi açılır.
+   COLOUR and TYPE: uygulamanın kendi renkleri; petrol yeşili zemin vurgusu, güneş sarısı, rezerv moru. Hanken Grotesk.
+   LAYOUT: üstte bulgu ve 4 rakam; altında iki sütun (sol yapışkan pencere, sağ bölümler); 1000px altında alt alta. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f4,#0f1513);--surface:light-dark(#ffffff,#171f1c);--ink:light-dark(#14201c,#e8eeeb);--ink2:light-dark(#4a5a54,#a9b8b2);
+  --muted:light-dark(#6c7a75,#8a9893);--line:light-dark(#dfe5e2,#2a3531);
+  --teal:light-dark(#0f7b6c,#3cc4ad);--teal-soft:light-dark(#e2f3f0,#16332e);--sun:light-dark(#c98a00,#f2b705);--sun-soft:light-dark(#fff4d6,#3a3012);
+  --violet:light-dark(#6a58cf,#9d8ff0);--blue:light-dark(#2563eb,#6d9bff);--red:light-dark(#c2410c,#fb8c5a);--red-soft:light-dark(#fde8e1,#3d2219);
+  --frame:light-dark(#dfe5e2,#26302c);--hero:light-dark(#0e3b34,#0c2a25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4vw,48px);font-weight:800}h2{font-size:clamp(24px,2.4vw,32px);font-weight:700}h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:68ch}a{color:var(--teal)}
+.hero{background:var(--hero);color:#eef6f3;padding:clamp(28px,4vw,56px) max(4vw,16px) 30px}
+.hero .in{max-width:1440px;margin:0 auto;display:grid;gap:16px}
+.hero .kick{color:#9fd9cc;font-weight:600}
+.hero .lede{color:#cfe3dd;font-size:18px;max-width:78ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px;display:grid;gap:2px;align-content:start}
+.kpi b{font-size:clamp(26px,2.6vw,36px);font-weight:800;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.kpi span{font-size:14px;color:#cfe3dd}
+.main{max-width:1440px;margin:0 auto;padding:28px max(2vw,12px) 80px;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:32px;align-items:start}
+/* sol: uygulama penceresi */
+.appcol{position:sticky;top:14px;display:grid;gap:10px}
+.win{background:var(--surface);border:1px solid var(--frame);border-radius:14px;box-shadow:0 18px 50px rgba(10,40,34,.16);overflow:hidden;display:grid;grid-template-rows:auto auto 1fr;height:calc(100vh - 110px);min-height:520px}
+.wbar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.wbar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.wbar span{margin-left:8px;font-size:13px;color:var(--muted)}
+.wtabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.wtabs b{flex:none;font-weight:500;font-size:13px;padding:5px 10px;border-radius:8px;color:var(--ink2);white-space:nowrap}
+.wtabs b.on{background:var(--teal-soft);color:var(--teal);font-weight:700}
+.wbody{overflow-y:auto;padding:12px;display:grid;gap:12px;align-content:start;background:light-dark(#f6f7f9,#111418)}
+.wbody img{width:100%;height:auto;display:block;border-radius:10px;cursor:zoom-in;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.wbody img.in{opacity:1;transform:none}
+.cap{font-size:14px;color:var(--ink2);min-height:2.6em}
+.snav{display:flex;flex-wrap:wrap;gap:6px}
+.snav button{font:500 13px "Hanken Grotesk",sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink2);padding:6px 11px;border-radius:99px;cursor:pointer;min-height:34px}
+.snav button.on{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+/* sağ: bölümler */
+.side{display:grid;gap:26px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:16px;scroll-margin-top:16px}
+.step{font-size:14px;font-weight:600;color:var(--teal)}
+.note{font-size:14px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:3px;align-content:start}
+.card .k{font-size:14px;color:var(--ink2)}
+.num.sm{font-size:clamp(19px,1.6vw,22px);white-space:normal}
+.num{font-size:clamp(22px,2vw,28px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--teal)}.neg{color:var(--red)}
+.callout{border-left:3px solid var(--teal);padding:4px 0 4px 14px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "Hanken Grotesk",sans-serif;fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:4px;border-radius:2px;background:var(--c);display:inline-block}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:500 14px "Hanken Grotesk",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);font-weight:700}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.slider{display:grid;gap:6px}.slider label{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--ink2)}
+.slider label b{color:var(--ink);white-space:nowrap}.slider input{width:100%;accent-color:var(--teal);height:28px}
+.rows{display:grid;gap:9px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:15px}
+.row .tr{height:16px;background:var(--bg);border-radius:4px;overflow:hidden}
+.row .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--teal);transition:width .45s}
+.row .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.on{font-weight:700}.row.dim{opacity:.55}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.tag.g{background:var(--teal-soft);color:var(--teal)}.tag.k{background:light-dark(#e8eefc,#1c2747);color:var(--blue)}.tag.v{background:var(--sun-soft);color:var(--sun)}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.road .card.now{border-color:var(--teal);background:var(--teal-soft)}
+.road .when{font-size:13px;font-weight:700;color:var(--teal)}
+.ph{background:var(--sun-soft);color:light-dark(#7a5300,#f2cf6e);padding:0 6px;border-radius:5px;white-space:nowrap}
+.lb{position:fixed;inset:0;background:rgba(5,15,12,.86);display:none;place-items:center;padding:20px;z-index:20;cursor:zoom-out}
+.lb.on{display:grid}.lb img{max-width:min(1400px,96vw);max-height:92vh;border-radius:10px;background:#fff}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:0 16px 40px}
+@media(max-width:1000px){.main{grid-template-columns:1fr}.appcol{position:static}.win{height:auto;min-height:0}.wbody{max-height:70vh}}
+@media(max-width:700px){.kpis,.grid3,.road{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.row{grid-template-columns:minmax(0,1fr) 6.5em}.row .tr{grid-column:1/-1;grid-row:2}.panel{padding:18px}}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="kick">Batarya Platformu · depolamalı GES/RES için ticaret ve sağlık yazılımı · <span class="ph">[Takım adı]</span> · <a href="rehber.html" style="color:#9fd9cc">Uygulama rehberi: her ekran ne işe yarıyor? →</a></div>
+  <h1>Bataryanın parası frekans rezervinde; hangi saatte hangi pazarda durulacağına yazılım karar vermeli</h1>
+  <p class="lede">Gerçek bir yılı oynattık: EPİAŞ fiyatları, frekans rezervi fiyatları, Konya Karapınar santralinin saatlik üretimi ve gün öncesi planı, 2026 dengesizlik kuralları ve NREL'in batarya yaşlanma modeli. Sonuç: yalnız al-sat yapan batarya neredeyse hiç kazandırmıyor; rezervle birlikte işletilen batarya yılda yüz milyonlarca lira kazandırıyor ve ömrünü koruyor.</p>
+  <div class="kpis">
+    <div class="kpi"><b>+632,7 M₺</b><span>yıllık net katkı, 50 MW / 55 MWh, rezerv + arbitraj, fiyatı bilmeden</span></div>
+    <div class="kpi"><b>+0,5 M₺</b><span>aynı batarya yalnız al-sat yaparsa (yıpranma ve dengesizlik düşülünce)</span></div>
+    <div class="kpi"><b>−%54</b><span>santralin dengesizlik maliyeti: 11,6 → 5,4 M₺/yıl</span></div>
+    <div class="kpi"><b>%80</b><span>girdinin gerçek veri veya yayınlanmış kaynak; her biri linkli</span></div>
+  </div>
+</div></header>
+
+<div class="main">
+  <div class="appcol">
+    <div class="win" aria-label="Uygulama ekranı">
+      <div class="wbar"><i></i><i></i><i></i><span>Batarya Platformu · prototip · localhost:8000</span></div>
+      <div class="wtabs" id="wtabs"></div>
+      <div class="wbody" id="wbody"></div>
+    </div>
+    <div class="cap" id="cap"></div>
+    <div class="snav" id="snav" aria-label="Ekranlar"></div>
+  </div>
+
+  <div class="side">
+    <section class="panel" data-screen="genel" id="sorun">
+      <div class="step">1 · Sorun</div>
+      <h2>Türkiye'de batarya dalgası geliyor, işletecek yazılım yok</h2>
+      <div class="grid2">
+        <div class="card"><span class="k">Depolamalı RES/GES ön lisansı</span><span class="num">33 GW</span><span class="k">673 proje</span></div>
+        <div class="card"><span class="k">Yatırım aşamasında / bugün devrede</span><span class="num">2,1 GW / ~208 MW</span><span class="k">Dalga daha yeni başlıyor</span></div>
+      </div>
+      <p>1 Ocak 2026'dan beri depolama ayrı uzlaştırma birimi ve şebekeden şarj edebiliyor. Her tesis artık her saat <b>şarj mı, satış mı, rezerv mi?</b> kararını vermek zorunda. Fiyat eğrisi bu kararı her gün yeniden soruyor:</p>
+      <div class="legend"><span><i style="--c:var(--blue)"></i>Yıl ortalaması</span><span><i style="--c:var(--sun)"></i>Nisan–Temmuz</span></div>
+      <div class="fig" id="cHour"></div>
+      <p class="note">Saate göre ortalama gün öncesi fiyatı (PTF), ₺/MWh. EPİAŞ, <span id="per"></span>. Bir yılda <b id="zeroH"></b> saat fiyat sıfır. Kaynak (proje sayıları): TESAB, Ember Türkiye 2026.</p>
+    </section>
+
+    <section class="panel" data-screen="genel2" id="cozum">
+      <div class="step">2 · Çözüm</div>
+      <h2>Ticaret ve sağlık tek panelde</h2>
+      <p>Avrupa'da bu iş iki kategoride büyüdü: <b>ticaret</b> (bataryayı piyasada işletip para kazandırmak) ve <b>sağlık analitiği</b> (bataryanın ömrünü ve güvenliğini izlemek). 2025'te ticaret tarafının önde gelenlerinden enspired, volytica'nın sağlık analitiğini kendi platformuna ekledi: iki işin birleşmesi Avrupa'da kanıtlanmış bir yön. Türkiye'nin kurallarıyla (EPİAŞ piyasaları, 2026 dengesizlik ve KÜPST, TEİAŞ rezerv kriterleri) çalışan bir örneğini bulamadık. Biz ikisini baştan tek çekirdekte kuruyoruz: şarj kararını veren yazılım bataryanın sağlığını da biliyor.</p>
+      <div class="scroll"><table><thead><tr><th>Örnek aldığımız</th><th>Ne yapıyor</th><th>Bizde</th></tr></thead><tbody>
+        <tr><td><b>Entrix</b> <span class="tag k">ticaret</span></td><td>Büyük bataryaları sahibi adına gün öncesi, gün içi ve frekans rezervi piyasalarında aynı anda işletir</td><td>Şarj planı</td></tr>
+        <tr><td><b>enspired</b> <span class="tag k">ticaret</span></td><td>Aynı işi yapar; sahibe tam piyasa, taban fiyat garantisi ya da sabit kira (tolling) sözleşmesi sunar</td><td>Yatırım: gelir modelleri</td></tr>
+        <tr><td><b>Furo</b> <span class="tag k">ticaret</span></td><td>İşletme ölçeğindeki bataryalar için “sanal batarya”: almadan önce boyut ve getiri simülasyonu</td><td>Yatırım: boyutlandırma</td></tr>
+        <tr><td><b>TWAICE</b> <span class="tag g">sağlık</span></td><td>Kullanılabilir ve geri kazanılabilir enerji; üreticiden bağımsız garanti takibi</td><td>Sağlık, Garanti</td></tr>
+        <tr><td><b>ACCURE</b> <span class="tag g">sağlık</span></td><td>Güvenlik skoru, kök nedenli alarm, garanti uyarısı, alarmdan bakım görevi</td><td>Sağlık, Garanti, Görevler</td></tr>
+        <tr><td><b>volytica</b> <span class="tag g">sağlık</span></td><td>Hücre zorlanması ve değişim zamanı tahmini; enspired'ın ticaret platformuna entegre</td><td>Gelir: yıpranma ↔ ömür</td></tr>
+      </tbody></table></div>
+      <div class="grid3">
+        <div class="card"><h3>Veri</h3><span class="k">EPİAŞ fiyat, rezerv, santral üretimi ve KGÜP; TCMB kuru; BMS hücre telemetrisi</span></div>
+        <div class="card"><h3>Karar</h3><span class="k">Günlük optimizasyon (HiGHS), 2026 dengesizlik kuralları, NREL yaşlanma modeli, hücre anomali tespiti</span></div>
+        <div class="card"><h3>Panel</h3><span class="k">Saatlik plan ve gelir, güvenlik skoru, alarm, garanti, bakım görevi, yatırım analizi</span></div>
+      </div>
+      <p class="callout">Soldaki genel bakış ekranı: gelirin hangi kalemden geldiği (rezerv, arbitraj, dengesizlik, KÜPST, yıpranma) ve TL etkisine göre sıralı alarmlar. Uygulamanın bütün ekranları tek tek: <a href="rehber.html">uygulama rehberi</a>.</p>
+    </section>
+
+    <section class="panel" data-screen="plan" id="plan">
+      <div class="step">3 · Şarj planı</div>
+      <h2>Bulut geçince batarya santralin sözünü tutuyor</h2>
+      <p>Santral gün öncesinde ertesi günün üretimini satar (KGÜP). Gerçek üretim plandan saparsa fark, pahalı dengesizlik fiyatıyla ve KÜPST cezasıyla ödenir. Plan, gerçek hayattaki gibi fiyat ve üretim bilinmeden yapılır; batarya sapmayı gerçek zamanlı kapatır.</p>
+      <div class="legend"><span><i style="--c:var(--sun)"></i>Gün öncesi plan (KGÜP)</span><span><i style="--c:var(--muted)"></i>Gerçek üretim</span><span><i style="--c:var(--teal)"></i>Batarya deşarjı</span></div>
+      <div class="fig" id="cDay"></div>
+      <p class="note" id="dayNote"></p>
+      <div class="grid3">
+        <div class="card"><span class="k">Plandan sapma, yıllık</span><span class="num sm" id="dev"></span></div>
+        <div class="card"><span class="k">Dengesizlik maliyeti, yıllık</span><span class="num sm pos" id="imbc"></span></div>
+        <div class="card"><span class="k">KÜPST cezası, yıllık</span><span class="num sm" id="kup"></span></div>
+      </div>
+      <p class="note">Bataryasız santral → bataryalı santral (rezervle birlikte işletilirken). Dengesizlik fiyatı ve KÜPST: DUY md. 110 (RG 29.12.2025), EPDK 14907/14911 (RG 19.10.2026). Depolamalı santralin KÜPST toleransı daha dar: %5 (güneşte %8).</p>
+    </section>
+
+    <section class="panel" data-screen="gelir" id="rezerv">
+      <div class="step">4 · Gelir</div>
+      <h2>Para frekans rezervinde, ama pencere kapanıyor</h2>
+      <p>TEİAŞ birincil (PFK) ve ikincil (SFK) frekans rezervi için saatlik kapasite bedeli ödüyor. Batarya bu bedelleri gerçek kurallarla alıyor: en az 30 MW, PFK için 1,25 saat, SFK için 2,25 saat enerji, aynı saatte tek ürün, en fazla pazarın %10'u.</p>
+      <div class="legend"><span><i style="--c:var(--violet)"></i>PFK fiyatı</span><span><i style="--c:var(--sun)"></i>SFK fiyatı</span></div>
+      <div class="fig" id="cRes" style="min-height:220px"></div>
+      <p class="note">Aylık ortalama kapasite fiyatı, ₺/MW·saat, EPİAŞ. Sistem ihtiyacı ortalama <b id="pq"></b> MW PFK, <b id="sq"></b> MW SFK; yatırım aşamasında ~2 GW depolama var. Fiyatlar düşecek.</p>
+      <div class="slider"><label for="sF">Rezerv fiyatlarındaki düşüş <b id="lF"></b></label><input id="sF" type="range" min="0" max="4" step="1" value="0"></div>
+      <div class="rows" id="scRows"></div>
+      <p class="note">50 MW / 55 MWh, tahminle işletme, yıpranma ve dengesizlik düşülmüş yıllık net katkı (bataryasız santrale göre). Her senaryo tam yıl ayrı çözüldü.</p>
+    </section>
+
+    <section class="panel" data-screen="odunlesim" id="odunlesim">
+      <div class="step">5 · Farkımız</div>
+      <h2>Her döngünün bedelini biliyoruz</h2>
+      <p>Bataryayı her fırsatta çalıştırmak geliri artırır, ömrü kısaltır. Yıpranmayı tahmin etmiyoruz: yatırım bedelini (Ember 2025, $125/kWh × TCMB kuru) NREL BLAST-Lite modelinin verdiği ömür boyu döngü sayısına bölüyoruz: <b id="deg"></b>. Sürgüyle bakın (yalnız arbitraj senaryosu):</p>
+      <div class="slider"><label for="sD">Yıpranmaya biçilen değer <b id="lD"></b></label><input id="sD" type="range" min="0" max="8" step="1" value="6"></div>
+      <div class="grid3">
+        <div class="card"><span class="k">Yıllık ek gelir</span><span class="num" id="tR"></span></div>
+        <div class="card"><span class="k">Döngü / yıl</span><span class="num" id="tC"></span></div>
+        <div class="card"><span class="k">Batarya ömrü (SoH %80)</span><span class="num" id="tL"></span></div>
+      </div>
+      <p class="callout" id="tTxt"></p>
+    </section>
+
+    <section class="panel" data-screen="yatirim" id="yatirim">
+      <div class="step">6 · Yatırım</div>
+      <h2>Kurmadan önce hesapla: hangi boyut, hangi senaryoda ödüyor?</h2>
+      <div class="seg" role="group" aria-label="Senaryo" id="szBtns">
+        <button type="button" data-k="sz_on" aria-pressed="true">Bugünkü rezerv fiyatı</button>
+        <button type="button" data-k="sz_f04" aria-pressed="false">Rezerv −%60</button>
+        <button type="button" data-k="sz_off" aria-pressed="false">Rezerv yok</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Süre</th><th class="r">Yatırım</th><th class="r">Yıllık ek gelir</th><th class="r">Geri ödeme</th><th class="r">İç verim</th></tr></thead><tbody id="szT"></tbody></table></div>
+      <p class="note" id="capNote"></p>
+    </section>
+
+    <section class="panel" data-screen="saha" id="saglik">
+      <div class="step">7 · Sağlık</div>
+      <h2>Gerçek saha verisinde ölü hücreyi buluyor</h2>
+      <p>Açık saha veri setinden (Zenodo 13715694) garanti kapsamında üreticiye iade edilmiş 8 gerçek LFP sistemi aldık. Algoritma hücreleri komşularıyla kıyaslıyor; sağlıklı bir dizide fark birkaç mV, ölü hücrede binlerce mV.</p>
+      <div class="scroll"><table><thead><tr><th>Sistem</th><th class="r">Hücreler arası fark</th><th>Bulgu</th><th class="r">Skor</th></tr></thead><tbody id="fT"></tbody></table></div>
+      <p class="note">Hücre başına gerilim, 4 sıcaklık sensörü, saatlik, son 90 gün. CC BY-NC 4.0. Etiket yok: sonuçlar tespit edilen sapmalardır. Doğruluk ayrıca bilinen arızalar eklenmiş test sahasında ölçüldü.</p>
+    </section>
+
+    <section class="panel" data-screen="hucre" id="hucre">
+      <div class="step">8 · Hücre</div>
+      <h2>Sorunlu hücrenin zaman serisi</h2>
+      <div class="seg" role="group" aria-label="Hücre" id="trBtns"></div>
+      <div class="fig" id="cTr" style="min-height:230px"></div>
+      <p class="note" id="trNote"></p>
+    </section>
+
+    <section class="panel" data-screen="garanti" id="garanti">
+      <div class="step">9 · Garanti ve bakım</div>
+      <h2>Alarm, iş emrine dönüşüyor</h2>
+      <div class="grid2">
+        <div class="card"><h3>Garanti takibi</h3><span class="k">Döngü, C-oranı, SoC ve sıcaklık limitleri izlenir; ihlalden önce uyarı. Ömür NREL BLAST-Lite'tan. Limitler projeye özel: üreticiler datasheet'te yayınlamıyor.</span></div>
+        <div class="card"><h3>Görev panosu</h3><span class="k">Her alarm kök neden, aksiyon ve TL etkisiyle bir bakım kartına dönüşür: Açık → Devam ediyor → Doğrulama → Kapandı.</span></div>
+      </div>
+    </section>
+
+    <section class="panel" data-screen="kaynak" id="kaynak">
+      <div class="step">10 · Şeffaflık</div>
+      <h2>Her sayının kaynağı ekranda</h2>
+      <div class="scroll"><table><thead><tr><th>Girdi</th><th>Tür</th><th>Kaynak</th></tr></thead><tbody id="srcT"></tbody></table></div>
+    </section>
+
+    <section class="panel" data-screen="genel" id="dogrulama">
+      <div class="step">11 · Doğrulama</div>
+      <h2>Ölçerek test edildi</h2>
+      <div class="grid2">
+        <div class="card"><span class="num">200 / 200</span><span class="k">bilinen 3 arızalı test senaryosunda üç arıza da bulundu, yanlış alarm yok</span></div>
+        <div class="card"><span class="num">3 / 8</span><span class="k">gerçek saha sisteminde sorun: 3 ölü hücre veya kopuk hat, derin deşarj, kendi deşarj</span></div>
+        <div class="card"><span class="num">32</span><span class="k">otomatik test: enerji dengesi, rezerv kuralları, dengesizlik hesabı, yaşlanma, kaynak etiketi</span></div>
+        <div class="card"><span class="num">%<span id="realPct"></span></span><span class="k">girdi gerçek veya kaynaklı; kalan 4 varsayım açıkça işaretli</span></div>
+      </div>
+    </section>
+
+    <section class="panel" data-screen="genel2" id="model">
+      <div class="step">12 · İş modeli ve yol haritası</div>
+      <h2>Kime satıyoruz, sırada ne var</h2>
+      <div class="scroll"><table><tbody>
+        <tr><td><b>İlk hedef</b></td><td>Depolamalı RES/GES yatırımcıları: en büyük ve mevzuatın zorladığı grup</td></tr>
+        <tr><td><b>İkinci adım</b></td><td>Bağımsız batarya tesisleri: az sayıda, büyük müşteri; rezerv odaklı</td></tr>
+        <tr><td><b>Gelir</b></td><td>Kurulu güç başına yıllık lisans <span class="ph">[₺__ / MW·yıl]</span> + ek gelirden başarı payı <span class="ph">[%__]</span></td></tr>
+      </tbody></table></div>
+      <div class="road">
+        <div class="card now"><span class="when">Bugün</span><span class="k">Çalışan prototip: gerçek EPİAŞ, santral ve saha verisi, 2026 mevzuatı</span></div>
+        <div class="card"><span class="when">0–3 ay</span><span class="k">Pilot sahadan BMS verisi; SFK aktivasyonu ve iletim ücretleri</span></div>
+        <div class="card"><span class="when">3–6 ay</span><span class="k">Makine öğrenmesiyle fiyat ve üretim tahmini</span></div>
+        <div class="card"><span class="when">6–12 ay</span><span class="k">Tesisin enerji yönetim sistemine gerçek zamanlı bağlantı</span></div>
+      </div>
+      <p class="callout">İhtiyacımız: <b>bir pilot saha</b> ve <b>gerçek batarya verisi</b>. İletişim: <span class="ph">[İletişim]</span> · Demo: <span class="ph">[Demo bağlantısı]</span></p>
+    </section>
+  </div>
+</div>
+<footer>Veri: EPİAŞ Şeffaflık Platformu (PTF, SMF, PFK/SFK, santral üretimi, KGÜP), TCMB, PVGIS, NREL BLAST-Lite, Zenodo 13715694, Resmî Gazete, TEİAŞ. Ekranlar prototipin gerçek ekran görüntüleridir.</footer>
+<div class="lb" id="lb" role="dialog" aria-label="Büyütülmüş ekran"><img id="lbImg" alt=""></div>
+
+<script>
+{
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => v.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const M = v => fmt(v / 1e6, 1) + " M₺";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const css = n => `var(${n})`;
+
+/* ---------- sol pencere ---------- */
+const TABS = ["Genel bakış", "Gelir", "Şarj planı", "Yatırım", "Batarya sağlığı", "Garanti", "Görevler", "Veri kaynakları"];
+const SCREENS = {
+  genel: ["Genel bakış", "Genel bakış", ["genel_kpi"], "Göstergeler: MW başına net katkı, yakalama oranı, döngü, verim, saha güvenlik skoru, açık görev."],
+  genel2: ["Gelir ve alarm", "Genel bakış", ["genel_gelir", "genel_alarm"], "Gelirin kalemlere dağılımı ve yıllık TL etkisine göre sıralı alarmlar."],
+  plan: ["Şarj planı", "Şarj planı", ["plan"], "Saatlik fiyat ve tahmini, gerçek üretim ve KGÜP, şarj/deşarj, PFK/SFK'ya ayrılan güç ve doluluk."],
+  gelir: ["Strateji", "Gelir", ["gelir_kart"], "Dört strateji, tam yıl: bataryasız, basit kural, bizim optimizasyon, teorik üst sınır."],
+  odunlesim: ["Ödünleşim", "Gelir", ["gelir_odunlesim", "gelir_kart_arbitraj"], "Yalnız arbitraj senaryosu: yıpranmaya biçilen değer arttıkça gelir düşer, ömür uzar."],
+  yatirim: ["Yatırım", "Yatırım", ["yatirim", "yatirim_model"], "Batarya boyutuna göre gelir, geri ödeme ve iç verim; altta sözleşme modelleri."],
+  saha: ["Saha verisi", "Batarya sağlığı", ["saha_skor", "saha_tablo", "saha_alarm"], "Gerçek saha verisi: sistem skorları, hücre gerilim farkları ve kök nedenli alarmlar."],
+  hucre: ["Hücre", "Batarya sağlığı", ["saha_hucre", "saha_seri"], "Hücre ısı haritası, SoH projeksiyonu ve sorunlu hücrenin zaman serisi."],
+  garanti: ["Garanti, görev", "Garanti", ["garanti", "gorevler"], "Garanti limitleri ve alarmlardan açılan bakım görevleri."],
+  kaynak: ["Kaynaklar", "Veri kaynakları", ["kaynaklar"], "Her girdinin değeri, türü ve kaynağı; linkler tıklanabilir."],
+};
+let cur = null;
+function show(k) {
+  if (k === cur) return; cur = k;
+  const [, tab, imgs, cap] = SCREENS[k];
+  $("wtabs").innerHTML = TABS.map(t => `<b class="${t === tab ? "on" : ""}">${t}</b>`).join("");
+  $("wbody").innerHTML = imgs.map(i => `<img src="img/${i}.png" alt="${esc(cap)}" loading="lazy">`).join("");
+  $("wbody").scrollTop = 0;
+  $("wbody").querySelectorAll("img").forEach(im => { const on = () => requestAnimationFrame(() => im.classList.add("in")); im.complete ? on() : im.addEventListener("load", on); });
+  $("cap").textContent = cap;
+  document.querySelectorAll("#snav button").forEach(b => b.classList.toggle("on", b.dataset.s === k));
+}
+$("snav").innerHTML = Object.entries(SCREENS).map(([k, v]) => `<button type="button" data-s="${k}">${v[0]}</button>`).join("");
+$("snav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.s); });
+$("wbody").addEventListener("click", e => { if (e.target.tagName === "IMG") { $("lbImg").src = e.target.src; $("lb").classList.add("on"); } });
+$("lb").addEventListener("click", () => $("lb").classList.remove("on"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("lb").classList.remove("on"); });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(e.target.dataset.screen); }), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("section[data-screen]").forEach(s => io.observe(s));
+show("genel");
+
+/* ---------- grafik yardımcıları ---------- */
+function chart(id, draw) { const box = $(id); const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); box.appendChild(s); const f = () => draw(s, s.clientWidth, s.clientHeight); const ro = new ResizeObserver(f); ro.observe(s); return f; }
+const path = (pts) => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+function axes(W, H, L, B, T, ymax, step, unit) {
+  let g = "";
+  for (let v = 0; v <= ymax + 1e-9; v += step) { const y = T + (H - T - B) * (1 - v / ymax); g += `<line x1="${L}" x2="${W - 6}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}${unit || ""}</text>`; }
+  return g;
+}
+
+/* 1 · saatlik fiyat */
+$("per").textContent = D.period.map(d => d.split("-").reverse().join(".")).join("–");
+$("zeroH").textContent = fmt(D.zero_hours);
+chart("cHour", (s, W, H) => {
+  const L = 46, B = 24, T = 10, ymax = 4000, x = i => L + (W - L - 10) * i / 23, y = v => T + (H - T - B) * (1 - v / ymax);
+  let g = axes(W, H, L, B, T, ymax, 1000);
+  for (let h = 0; h < 24; h += W < 520 ? 6 : 3) g += `<text x="${x(h)}" y="${H - 6}" text-anchor="middle">${String(h).padStart(2, "0")}:00</text>`;
+  g += `<path d="${path(D.hour_avg_summer.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--sun)" stroke-width="2.5"/>`;
+  g += `<path d="${path(D.hour_avg.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--blue)" stroke-width="2.5"/>`;
+  const a = D.hour_avg_summer[12], b = D.hour_avg_summer[20];
+  g += `<text x="${x(12)}" y="${y(a) + 18}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmt(a)} ₺</text><text x="${x(20)}" y="${y(b) - 8}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmt(b)} ₺</text>`;
+  s.innerHTML = g;
+});
+
+/* 3 · örnek gün ve dengesizlik */
+const dy = D.day;
+$("dayNote").textContent = `${dy.date.split("-").reverse().join(".")}: bulutlu bir kış günü. Plan ${fmt(dy.plan.reduce((a, b) => a + b, 0))} MWh, gerçekleşen ${fmt(dy.pv.reduce((a, b) => a + b, 0))} MWh. Batarya eksik kalan sabah saatlerini boşalarak kapattı (yalnız arbitraj senaryosu, 50 MW santral).`;
+chart("cDay", (s, W, H) => {
+  const L = 40, B = 24, T = 10, ymax = 40, x = i => L + (W - L - 10) * (i + .5) / 24, y = v => T + (H - T - B) * (1 - v / ymax), bw = (W - L - 10) / 24 * .62;
+  let g = axes(W, H, L, B, T, ymax, 10, "");
+  for (let h = 0; h < 24; h += W < 520 ? 6 : 3) g += `<text x="${x(h)}" y="${H - 6}" text-anchor="middle">${String(h).padStart(2, "0")}:00</text>`;
+  dy.dis.forEach((v, i) => { if (v > .05) g += `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="2" style="fill:var(--teal)" opacity=".85"/>`; });
+  g += `<path d="${path(dy.plan.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--sun)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  g += `<path d="${path(dy.pv.map((v, i) => [x(i), y(v)]))}" fill="none" style="stroke:var(--muted)" stroke-width="2.5"/>`;
+  g += `<text x="${L + 4}" y="${T + 12}">MW</text>`;
+  s.innerHTML = g;
+});
+const st = D.scen.f10.settlement, base = st["Bataryasız"], opt = st["Optimizasyon (tahminli)"];
+$("dev").textContent = `${fmt(base.deviation_mwh / 1000, 1)} → ${fmt(opt.deviation_mwh / 1000, 1)} GWh`;
+$("imbc").textContent = `${fmt(base.imbalance_cost_tl / 1e6, 1)} → ${fmt(opt.imbalance_cost_tl / 1e6, 1)} M₺`;
+$("kup").textContent = `${fmt(base.kupst_tl / 1e6, 1)} → ${fmt(opt.kupst_tl / 1e6, 1)} M₺`;
+
+/* 4 · rezerv */
+$("pq").textContent = fmt(D.reserve_avg.pq); $("sq").textContent = fmt(D.reserve_avg.sq);
+chart("cRes", (s, W, H) => {
+  const r = D.reserve_monthly, L = 46, B = 24, T = 10, ymax = 6000, x = i => L + (W - L - 14) * i / (r.length - 1), y = v => T + (H - T - B) * (1 - v / ymax);
+  let g = axes(W, H, L, B, T, ymax, 2000);
+  const AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  r.forEach((m, i) => { if (W > 520 || i % 2 === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${AY[+m[0].slice(5) - 1]}</text>`; });
+  g += `<path d="${path(r.map((m, i) => [x(i), y(m[2])]))}" fill="none" style="stroke:var(--sun)" stroke-width="2.5"/>`;
+  g += `<path d="${path(r.map((m, i) => [x(i), y(m[1])]))}" fill="none" style="stroke:var(--violet)" stroke-width="2.5"/>`;
+  s.innerHTML = g;
+});
+const SC = [["f10", "Gerçekleşen fiyat (2025–26)", "yok (gerçekleşen fiyat)"], ["f07", "Fiyat −%30", "−%30"], ["f04", "Fiyat −%60", "−%60"], ["f02", "Fiyat −%80", "−%80"], ["off", "Rezerv yok, yalnız arbitraj", "rezerv yok"]];
+const net = k => D.scen[k].strategies.find(s => s.name.startsWith("Optimizasyon")).annual_net_uplift_tl;
+function drawSc() {
+  const i = +$("sF").value, mx = net("f10");
+  $("lF").textContent = SC[i][2];
+  $("scRows").innerHTML = SC.map(([k, l], j) => `<div class="row ${j === i ? "on" : "dim"}"><span>${l}</span><div class="tr"><i style="width:${Math.max(net(k) / mx * 100, .6)}%;background:${k === "off" ? css("--muted") : css("--teal")}"></i></div><span class="v">${M(net(k))}</span></div>`).join("")
+    + `<div class="row"><span>Basit kural (öğlen şarj, akşam sat)</span><div class="tr"></div><span class="v neg">${M(D.scen.off.strategies.find(s => s.name === "Basit kural").annual_net_uplift_tl)}</span></div>`;
+}
+$("sF").addEventListener("input", drawSc); drawSc();
+
+/* 5 · ödünleşim (yalnız arbitraj) */
+const TP = D.tradeoff;
+$("deg").textContent = fmt(D.deg_cost) + " ₺/MWh";
+function drawT() {
+  const p = TP[+$("sD").value];
+  $("lD").textContent = fmt(p.deg_cost) + " ₺/MWh" + (p.deg_cost === Math.round(D.deg_cost) ? " (türetilen)" : "");
+  $("tR").textContent = M(p.annual_uplift_tl); $("tC").textContent = fmt(p.efc_per_year); $("tL").textContent = p.eol_year ? fmt(p.eol_year, 1) + " yıl" : "20+ yıl";
+  const z = TP[0];
+  $("tTxt").innerHTML = `Yıpranmayı yok saymak (0 ₺) ${M(z.annual_uplift_tl)} getirip bataryayı <b>${fmt(z.eol_year, 1)} yılda</b> bitirir. Bu ayarda ${p.annual_uplift_tl < z.annual_uplift_tl ? `${M(z.annual_uplift_tl - p.annual_uplift_tl)} gelirden vazgeçip ömrü ` : "ömür "}<b>${p.eol_year ? fmt(p.eol_year, 1) + " yıla" : "20 yılın üstüne"}</b> çıkarıyoruz.`;
+}
+$("sD").addEventListener("input", drawT); drawT();
+
+/* 6 · yatırım */
+function drawSz(k) {
+  $("szT").innerHTML = D[k].map(r => `<tr><td>${fmt(r.duration_h, 1)} saat · ${fmt(r.energy_mwh)} MWh</td><td class="r">${M(r.capex_tl)}</td><td class="r">${M(r.annual_revenue_tl)}</td><td class="r ${r.payback_years == null ? "neg" : ""}">${r.payback_years == null ? "ödemiyor" : fmt(r.payback_years, 1) + " yıl"}</td><td class="r ${r.irr_pct < 0 ? "neg" : "pos"}">${r.irr_pct == null ? "—" : (r.irr_pct < 0 ? "−%" + fmt(-r.irr_pct, 1) : "%" + fmt(r.irr_pct, 1))}</td></tr>`).join("");
+  document.querySelectorAll("#szBtns button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+}
+$("szBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b) drawSz(b.dataset.k); });
+drawSz("sz_on");
+const c = D.capex;
+$("capNote").textContent = `Yatırım: $${fmt(c.usd_per_kwh)}/kWh (${c.label}) × ${fmt(c.usd_try, 2)} ₺/$ (TCMB, ${c.fx_date}) × (1 + %${Math.round(c.tr_adder_share * 100)} Türkiye ek kalemleri, varsayım) = ${M(c.tl_per_mwh)}/MWh. Bugünkü rezerv fiyatının ömür boyu süreceği varsayımı gerçekçi değil; −%60 senaryosu daha temkinli bir okuma.`;
+
+/* 7-8 · saha */
+const sc = Object.fromEntries(D.field.scores.map(s => [s.rack, s]));
+const LBL = { gerilim_disi: "ölü hücre / kopuk hat", kendi_desarj: "kendi deşarj", ic_direnc: "iç direnç", termal: "ısıl" };
+$("fT").innerHTML = D.field.racks.map(r => { const s = sc[r.rack], iss = D.field.anoms.filter(a => a.cell.startsWith(r.rack + "-")); return `<tr><td><b>${esc(r.rack)}</b></td><td class="r ${r.rest_spread_mv > 100 ? "neg" : ""}">${fmt(r.rest_spread_mv)} mV</td><td>${iss.length ? iss.map(a => `${esc(a.cell.split("-")[1])}: ${LBL[a.type] || esc(a.type)}`).join(", ") : "—"}</td><td class="r ${s.score < 50 ? "neg" : s.score < 85 ? "" : "pos"}">${s.score}</td></tr>`; }).join("");
+const TRN = { "S27-C7": "S27-C7: hücre sürekli ~0,3 V gösteriyor, komşuları ~3,3 V. Ölü hücre ya da kopuk ölçüm hattı: rafı şarja kapatıp ölçümle doğrulamak gerekir.", "S3-C7": "S3-C7: dinlenme gerilimi komşularına göre her gün biraz daha düşüyor: kendi kendine boşalma, iç kısa devre riski.", "S23-C5": "S23-C5: gerilim sıfıra yakın; aynı sistemde başka hücreler de güvenli aralığın dışında: derin deşarj." };
+const trKeys = ["S27-C7", "S3-C7", "S23-C5"].filter(k => D.field.traces[k]);
+$("trBtns").innerHTML = trKeys.map((k, i) => `<button type="button" data-k="${k}" aria-pressed="${i === 0}">${k}</button>`).join("");
+let trK = trKeys[0];
+const drawTr = chart("cTr", (s, W, H) => {
+  const v = D.field.traces[trK].voltage_delta_mv, L = 74, B = 22, T = 12;
+  let lo = Math.min(0, ...v), hi = Math.max(0, ...v); const pad = (hi - lo) * .1 || 5; lo -= pad; hi += pad;
+  const x = i => L + (W - L - 10) * i / (v.length - 1), y = u => T + (H - T - B) * (1 - (u - lo) / (hi - lo));
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const u = lo + (hi - lo) * k / 4; g += `<line x1="${L}" x2="${W - 6}" y1="${y(u)}" y2="${y(u)}" style="stroke:var(--line)"/><text x="${L - 6}" y="${y(u) + 4}" text-anchor="end">${fmt(u)} mV</text>`; }
+  g += `<line x1="${L}" x2="${W - 6}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--ink2)" stroke-dasharray="4 4"/>`;
+  g += `<path d="${path(v.map((u, i) => [x(i), y(u)]))}" fill="none" style="stroke:var(--red)" stroke-width="2"/>`;
+  g += `<text x="${L}" y="${H - 4}">son 90 gün →</text>`;
+  s.innerHTML = g;
+});
+function setTr(k) { trK = k; $("trNote").textContent = TRN[k] + " Çizgi: hücre gerilimi eksi sistemdeki hücrelerin medyanı."; document.querySelectorAll("#trBtns button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); drawTr(); }
+$("trBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTr(b.dataset.k); });
+setTr(trK);
+
+/* 10 · kaynaklar */
+const KD = { gercek: ["Gerçek veri", "g"], kaynakli: ["Yayınlanmış kaynak", "k"], varsayim: ["Varsayım", "v"] }, ORD = { gercek: 0, kaynakli: 1, varsayim: 2 };
+$("srcT").innerHTML = [...D.inputs].sort((a, b) => ORD[a.kind] - ORD[b.kind]).map(r => `<tr><td><b>${esc(r.label)}</b></td><td><span class="tag ${KD[r.kind][1]}">${KD[r.kind][0]}</span></td><td>${r.url ? `<a href="${esc(r.url)}">${esc(r.source)}</a>` : esc(r.source)}</td></tr>`).join("");
+$("realPct").textContent = D.inputs_summary.real_share_pct;
+}
+</script>
+</body>
+</html>

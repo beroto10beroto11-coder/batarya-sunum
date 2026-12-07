@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batarya Platformu · Uygulama rehberi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: konuyu bilmeyen birine uygulamayı gezdiren rehber; sade, kısa, her öğe "ne gösteriyor, ne işe yarar".
+   IDEA: solda uygulamanın gerçek ekranı, üstünde numaralı işaretler; sağda aynı numaralarla açıklama. Bir maddeye gelince ekranda o öğe çerçevelenir.
+   COLOUR and TYPE: ana sunumla aynı (petrol yeşili, güneş sarısı, rezerv moru); Hanken Grotesk.
+   LAYOUT: üstte "üç soru" haritası; altta iki sütun (sol yapışkan pencere, sağ bölümler); 1000px altında alt alta. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f4,#0f1513);--surface:light-dark(#ffffff,#171f1c);--ink:light-dark(#14201c,#e8eeeb);--ink2:light-dark(#4a5a54,#a9b8b2);
+  --muted:light-dark(#6c7a75,#8a9893);--line:light-dark(#dfe5e2,#2a3531);
+  --teal:light-dark(#0f7b6c,#3cc4ad);--teal-soft:light-dark(#e2f3f0,#16332e);--sun:light-dark(#c98a00,#f2b705);--sun-soft:light-dark(#fff4d6,#3a3012);
+  --violet:light-dark(#6a58cf,#9d8ff0);--violet-soft:light-dark(#eeebfb,#25213f);--red:light-dark(#c2410c,#fb8c5a);
+  --frame:light-dark(#dfe5e2,#26302c);--hero:light-dark(#0e3b34,#0c2a25);--mark:#e8590c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4vw,46px);font-weight:800}h2{font-size:clamp(23px,2.3vw,30px);font-weight:700}h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}a{color:var(--teal)}
+.hero{background:var(--hero);color:#eef6f3;padding:clamp(28px,4vw,52px) max(4vw,16px) 32px}
+.hero .in{max-width:1440px;margin:0 auto;display:grid;gap:16px}
+.hero .kick{color:#9fd9cc;font-weight:600;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+.hero .kick a{color:#9fd9cc}
+.hero .lede{color:#cfe3dd;font-size:18px;max-width:80ch}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.q{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}
+.q h3{color:#fff;font-size:19px}.q p{color:#cfe3dd;font-size:15px}
+.q .chips{display:flex;flex-wrap:wrap;gap:6px}
+.q .chips a{font-size:14px;font-weight:600;text-decoration:none;color:#0e3b34;background:#d8efe9;padding:5px 11px;border-radius:99px}
+.q .chips a:hover{background:#fff}
+.q .who{font-size:13px;color:#9fd9cc}
+.main{max-width:1440px;margin:0 auto;padding:28px max(2vw,12px) 80px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:start}
+/* sol pencere */
+.appcol{position:sticky;top:14px;display:grid;gap:10px}
+.win{background:var(--surface);border:1px solid var(--frame);border-radius:14px;box-shadow:0 18px 50px rgba(10,40,34,.16);overflow:hidden;display:grid;grid-template-rows:auto auto 1fr;height:calc(100vh - 80px);min-height:520px}
+.wbar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.wbar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.wbar span{margin-left:8px;font-size:13px;color:var(--muted)}
+.wtabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.wtabs b{flex:none;font-weight:500;font-size:13px;padding:5px 10px;border-radius:8px;color:var(--ink2);white-space:nowrap}
+.wtabs b.on{background:var(--teal-soft);color:var(--teal);font-weight:700}
+.wbody{overflow-y:auto;padding:12px;background:light-dark(#f6f7f9,#111418);scroll-behavior:smooth}
+.shot{position:relative;margin:0 auto;border-radius:10px;overflow:visible;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.shot.in{opacity:1;transform:none}
+.shot img{width:100%;height:auto;display:block;border-radius:10px;cursor:zoom-in;box-shadow:0 0 0 1px var(--line)}
+.shot.narrow{max-width:380px}
+.mk{position:absolute;width:26px;height:26px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--mark);color:#fff;font:800 13px/26px "Hanken Grotesk",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;padding:0;transition:transform .15s}
+.mk:hover,.mk.on{transform:scale(1.25);z-index:3}
+.hl{position:absolute;border:3px solid var(--mark);border-radius:8px;background:rgba(232,89,12,.08);pointer-events:none;opacity:0;transition:all .25s;z-index:2}
+.hl.on{opacity:1}
+.cap{font-size:14px;color:var(--ink2)}
+.snav{display:flex;flex-wrap:wrap;gap:6px}
+.snav button{font:500 13px "Hanken Grotesk",sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink2);padding:6px 11px;border-radius:99px;cursor:pointer;min-height:34px}
+.snav button.on{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+/* sağ bölümler */
+.side{display:grid;gap:26px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:14px;scroll-margin-top:16px}
+.step{font-size:14px;font-weight:600;color:var(--teal)}
+.lead{color:var(--ink2)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.tag.w{background:var(--teal-soft);color:var(--teal)}.tag.i{background:var(--violet-soft);color:var(--violet)}
+ol.items{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ol.items li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+ol.items li:hover,ol.items li.on{background:light-dark(#fff3ec,#2d1f17);border-color:light-dark(#fbd5c0,#5a3420)}
+ol.items .n{width:26px;height:26px;border-radius:50%;background:var(--mark);color:#fff;font:800 13px/26px "Hanken Grotesk",sans-serif;text-align:center}
+ol.items b{display:block;font-size:16px}
+ol.items span{font-size:15px;color:var(--ink2)}
+.callout{border-left:3px solid var(--teal);padding:4px 0 4px 14px;font-size:15px}
+.lb{position:fixed;inset:0;background:rgba(5,15,12,.86);display:none;place-items:center;padding:20px;z-index:20;cursor:zoom-out}
+.lb.on{display:grid}.lb img{max-width:min(1500px,96vw);max-height:94vh;border-radius:10px;background:#fff}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:0 16px 40px}
+button:focus-visible,li:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:1000px){.main{grid-template-columns:1fr}.appcol{position:static}.win{height:auto;min-height:0}.wbody{max-height:70vh}.map{grid-template-columns:1fr}}
+@media(max-width:700px){.panel{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="kick"><span>Batarya Platformu · uygulama rehberi</span><a href="index.html">Ana sunuma dön →</a></div>
+  <h1>Uygulamanın her ekranı ne işe yarıyor?</h1>
+  <p class="lede">Güneş ya da rüzgâr santralinin yanına kurulan büyük bir batarya hem para kazandırmalı hem de uzun ömürlü olmalı. Bu uygulama ikisini birlikte yönetiyor. Aşağıda her ekranın gerçek görüntüsü var: turuncu numaralar ekrandaki öğeleri, sağdaki aynı numaralı maddeler o öğenin ne işe yaradığını anlatıyor. Bir maddenin üstüne gelince ekranda o öğe çerçevelenir.</p>
+  <div class="map" id="map"></div>
+</div></header>
+
+<div class="main">
+  <div class="appcol">
+    <div class="win" aria-label="Uygulama ekranı">
+      <div class="wbar"><i></i><i></i><i></i><span>Batarya Platformu · prototip · localhost:8000</span></div>
+      <div class="wtabs" id="wtabs"></div>
+      <div class="wbody" id="wbody"></div>
+    </div>
+    <div class="cap" id="cap"></div>
+    <div class="snav" id="snav" aria-label="Ekranlar"></div>
+  </div>
+  <div class="side" id="side"></div>
+</div>
+<footer>Ekranlar prototipin gerçek ekran görüntüleridir: 50 MW GES + 50 MW / 55 MWh batarya, 04.12.2025–03.12.2026 EPİAŞ verisi. İşaretlerin yeri uygulamadan otomatik ölçüldü (rehber_capture.py).</footer>
+<div class="lb" id="lb" role="dialog" aria-label="Büyütülmüş ekran"><img id="lbImg" alt=""></div>
+
+<script>
+{
+const BOX = /*BOXES*/null;
+const $ = id => document.getElementById(id);
+const TABS = ["Genel bakış", "Gelir", "Şarj planı", "Yatırım", "Batarya sağlığı", "Garanti", "Görevler", "Veri kaynakları"];
+
+/* Üç soru: uygulamanın haritası */
+const MAP = [
+  ["Ne kazanıyorum?", "Batarya bugün ne kazandırıyor, yarın saat saat ne yapmalı, almaya değer mi?", "Yatırımcı · ticaret operatörü", ["genel", "gelir", "plan", "yatirim"]],
+  ["Batarya sağlıklı mı?", "Hangi raf, hangi hücre sorunlu; garanti şartları çiğneniyor mu; bakımda kim ne yapacak?", "Varlık yöneticisi · bakım ekibi", ["saglik", "saha", "garanti", "gorevler"]],
+  ["Sayılara güvenebilir miyim?", "Her girdinin kaynağı, hangi ayarla hesaplandığı ve verinin gerçek mi örnek mi olduğu.", "Herkes · jüri · banka", ["kenar", "ust", "kaynaklar"]],
+];
+
+/* Bölümler: [anahtar, görüntü, sekme, kısa ad, başlık, giriş, kim kullanır, ilham, öğeler] */
+const S = [
+ ["kenar", "kenar", null, "Kenar çubuğu", "Senaryoyu kurmak: hangi tesis, hangi dönem, hangi kurallar?",
+  "Uygulamanın solunda her zaman duran ayar paneli. Kendi tesisinizin bilgilerini girip “Senaryoyu çalıştır”a basınca bütün ekranlar bu ayarlarla yeniden hesaplanır.",
+  ["Yatırımcı", "Analist"], null, [
+  ["k1", "Dönem", "Hesabın hangi tarih aralığının gerçek fiyatlarıyla yapılacağı. Boş bırakılırsa son 365 gün kullanılır."],
+  ["k2", "Tesis", "Üretim verisi (gerçek Karapınar santrali ya da PVGIS ile Türkiye'de herhangi bir konum), güneş santralinin gücü, şebeke bağlantı gücü, bataryanın gücü (MW) ve enerjisi (MWh)."],
+  ["k3", "Frekans rezervi", "Bataryanın bir kısmı şebekeye “yedek güç” olarak satılsın mı? En fazla pazar payı ve fiyat senaryosu (bugünkü fiyat, −%30, −%60). Gelirin en büyük kalemi burada olduğu için temkinli senaryolar da hazır."],
+  ["k4", "Strateji ve maliyet", "Batarya fiyatının kaynağı (BNEF, Ember), her döngünün yıpranma maliyetinin otomatik hesaplanması ya da elle girilmesi, şebekeden şarj izni ve “gerçekçi mod”: yarının fiyatını bilmeden, tahminle karar verme."],
+  ["k5", "Senaryoyu çalıştır", "Ayarlar değişince bütün sekmeleri yeniden hesaplar: plan, gelir, sağlık, garanti."],
+  ["k6", "CSV ve rapor", "Saatlik şarj planını tablo olarak indirir (santralin enerji yönetim sistemine verilmek üzere) ya da yazdırılabilir rapor üretir."],
+ ]],
+ ["ust", "ust", null, "Üst çubuk", "Her ekranın üstünde: hangi veriye bakıyorum?",
+  "Sekmelerin yanındaki renkli rozetler, ekrandaki sayıların gerçek veriden mi örnek veriden mi geldiğini her an gösterir. Örnek veri kullanılıyorsa rozet sarıya döner ve sonuç karar için kullanılmamalıdır.",
+  ["Herkes"], null, [
+  ["u1", "Sekmeler", "Uygulamanın 8 ekranı. Görevler'deki kırmızı sayı açık bakım işlerinin sayısı."],
+  ["u2", "Fiyat kaynağı", "Elektrik fiyatları EPİAŞ'tan gerçek veri olarak mı çekildi?"],
+  ["u3", "Üretim kaynağı", "Güneş üretimi gerçek bir santralden mi, yoksa bir modelden mi?"],
+  ["u4", "Gerçek veri oranı", "Hesaptaki girdilerin yüzde kaçı gerçek veri ya da yayınlanmış kaynak. Tıklayınca Veri kaynakları ekranı açılır."],
+  ["u5", "Dönem", "Hesabın kapsadığı tarih aralığı."],
+ ]],
+ ["genel", "genel", "Genel bakış", "Genel bakış", "Tek bakışta: batarya ne kazandırıyor, durumu ne?",
+  "Yöneticinin sabah açtığı ekran. Üstte sekiz gösterge, altta gelirin nereden geldiği ve en acil alarmlar.",
+  ["Yönetici", "Yatırımcı"], "enspired müşteri panosu", [
+  ["g1", "Yıllık net katkı / MW", "Bataryanın, bataryasız santrale göre MW başına yılda kazandırdığı para (yıpranma düşülmüş). Sektörün ortak ölçüsü: farklı boyuttaki tesisler kıyaslanabilir."],
+  ["g2", "Yakalama oranı", "Geleceği bilseydik kazanabileceğimiz en yüksek gelirin ne kadarını aldığımız. Yazılımın karar kalitesinin ölçüsü."],
+  ["g3", "Döngü / gün", "Bataryanın günde kaç kez tam dolup boşaldığı. Az döngü uzun ömür demek; altında tahmini ömür yazar."],
+  ["g4", "Gidiş-dönüş verimi", "Bataryaya konan 100 birim enerjinin kaçı geri alınıyor. Düşerse ısınma ya da arıza işareti."],
+  ["g5", "Ortalama alış → satış", "Bataryanın ortalama kaça doldurup kaça sattığı (₺/MWh)."],
+  ["g6", "Saha güvenlik skoru", "En riskli rafın skoru (100 = sorunsuz). 50'nin altı kritik: bir rafta acil bakım gerekiyor."],
+  ["g7", "Kullanılabilir enerji", "55 MWh'lik bataryanın bugün gerçekten kullanılabilen kısmı ve hücreler dengelenirse geri kazanılacak miktar."],
+  ["g8", "Açık görev / kritik alarm", "Bakım ekibinin önündeki iş yükü."],
+  ["g9", "Gelir dağılımı", "Kazancın hangi kalemden geldiği: frekans rezervi, ucuz al-pahalı sat (arbitraj), santralin plandan sapma cezasındaki tasarruf ve eksi olarak yıpranma."],
+  ["g10", "Öncelikli alarmlar", "Önem derecesine ve yıllık TL etkisine göre ilk üç alarm. Tıklayınca Batarya sağlığı ekranı açılır."],
+  ["g11", "Günlük net katkı", "Her günün kazancı. Kırmızı günler zarar edilen günlerdir: tahmin hatası ya da fiyat farkının düşük olduğu günler."],
+ ]],
+ ["gelir", "gelir", "Gelir", "Gelir", "Hangi işletme stratejisi ne kazandırıyor?",
+  "Aynı batarya dört farklı şekilde işletilip karşılaştırılır. Sonuç: bataryayı sezgiyle işletmek zarar ettiriyor, yazılım ise teorik en iyiye çok yaklaşıyor.",
+  ["Yatırımcı", "Ticaret operatörü"], "enspired, volytica (yıpranmayı bilen optimizasyon)", [
+  ["r1", "Bataryasız", "Karşılaştırma tabanı: santralin bataryası olmasaydı piyasadan kazanacağı para."],
+  ["r2", "Basit kural", "“Öğlen doldur, akşam sat” kuralı. Yıpranma ve sapma cezaları düşülünce zarar ediyor: yazılımın neden gerekli olduğunun kanıtı."],
+  ["r3", "Optimizasyon (tahminli)", "Bizim yazılım: yarının fiyatını bilmeden, tahminle karar veriyor. Yıpranma düşülmüş net kazanç."],
+  ["r4", "Teorik üst sınır", "Geleceği kusursuz bilseydik kazanılacak en yüksek tutar. Gerçek hayatta ulaşılamaz; bizim ne kadar yaklaştığımızı gösterir."],
+  ["r5", "Bataryanın yıllık değeri", "Her strateji için piyasadan gelen ek gelir (soluk) ve yıpranma maliyeti düşüldükten sonra kalan net kazanç (koyu)."],
+  ["r6", "Gelir ↔ ömür ödünleşimi", "Yıpranmaya biçilen fiyat arttıkça batarya daha az çalıştırılır: gelir düşer, ömür uzar. Ticaret ile sağlık analitiğinin birleştiği nokta burası."],
+ ]],
+ ["plan", "plan", "Şarj planı", "Şarj planı", "Yarın saat saat: ne zaman doldur, ne zaman sat, ne kadarını yedekte tut?",
+  "Bataryanın saatlik çalışma planı. Santral işletmecisi bu planı uygular; CSV olarak indirilip tesisin kontrol sistemine verilebilir.",
+  ["Ticaret operatörü", "Santral işletmecisi"], "Entrix, enspired (enerji ticareti ile frekans hizmetini birlikte planlama)", [
+  ["p1", "Strateji seçici", "Planı hangi strateji için görmek istediğinizi seçersiniz: basit kural, bizim optimizasyon ya da teorik üst sınır."],
+  ["p2", "Lejant", "Her çizginin ne olduğu. Bir öğeye tıklayınca o çizgi gizlenir ya da gösterilir."],
+  ["p3", "Fiyat", "Saatlik elektrik fiyatı: düz çizgi gerçekleşen, kesikli çizgi tahmin. Kararlar tahmine göre verilir, çünkü gerçek hayatta yarının fiyatı bilinmez."],
+  ["p4", "Üretim, şarj/deşarj, rezerv, doluluk", "Sarı alan güneş üretimi, kesikli sarı santralin bir gün önceden bildirdiği üretim planı. Aşağı çubuklar şarj, yukarı çubuklar satış. Noktalı çizgiler şebekeye yedek olarak ayrılan güç, siyah çizgi bataryanın doluluk oranı."],
+  ["p5", "Zaman kaydırıcı", "Bütün yılı gezmek için. Açılışta bataryanın en çok çalıştığı 3 gün gösterilir."],
+ ]],
+ ["yatirim", "yatirim", "Yatırım", "Yatırım", "Bataryayı almadan önce: hangi boyut, kaç yılda ödüyor?",
+  "Henüz batarya kurulmamışsa “sanal batarya” ile denenir: farklı boyutlar gerçek fiyatlarla çalıştırılır, yatırım geri dönüşü ve sözleşme seçenekleri karşılaştırılır.",
+  ["Yatırımcı", "Banka"], "Furo (sanal batarya), enspired (gelir sözleşmeleri)", [
+  ["y1", "Elle yatırım bedeli", "Tedarikçiden gelen gerçek teklifi ($/kWh) yazıp hesabı yeniden çalıştırmak için."],
+  ["y2", "Boyut karşılaştırması", "0,5 ile 4 saat arası batarya boyutları: çubuklar yıllık ek gelir, çizgi geri ödeme süresi."],
+  ["y3", "Yatırım tablosu", "Her boyut için yatırım tutarı, yıllık gelir, günlük döngü, ömür, geri ödeme süresi ve iç verim oranı."],
+  ["y4", "Gelir modelleri", "Bataryanın gelirini nasıl alacağınıza göre kötü (P10), beklenen (P50) ve iyi (P90) yıl: tam piyasa, taban fiyat garantisi, sabit kira (tolling)."],
+  ["y5", "Model tablosu", "Her sözleşme modelinin riski ne kadar azalttığı ve yukarı potansiyelden ne kadar vazgeçtirdiği."],
+ ]],
+ ["saglik", "saglik", "Batarya sağlığı", "Sağlık (test sahası)", "Hangi raf, hangi hücre sorunlu ve neden?",
+  "Bataryanın içindeki binlerce hücre tek tek izlenir. Bu görünümde bilerek üç arıza eklenmiş bir test sahası var: algoritmanın arızaları doğru bulup bulmadığını ölçmek için.",
+  ["Varlık yöneticisi", "Bakım ekibi"], "ACCURE (güvenlik skoru, alarmlar), TWAICE (kullanılabilir / geri kazanılabilir enerji)", [
+  ["s1", "Veri kaynağı", "Test sahası (bilinen arızalar, doğruluk ölçümü için) ile gerçek saha verisi arasında geçiş."],
+  ["s2", "Raf güvenlik skorları", "Her raf 100 puandan başlar; hücre arızaları ve dengesizlik puan düşürür. Renk durumu gösterir; tıklayınca o rafın ayrıntısı açılır."],
+  ["s3", "Kullanılabilir / geri kazanılabilir enerji", "Her rafta bugün kullanılabilen enerji (yeşil), hücreler dengelenirse geri gelecek enerji (turuncu) ve yaşlanmayla kalıcı olarak kaybedilen enerji (gri)."],
+  ["s4", "Alarmlar", "Her alarm dört şey söyler: kanıt, olası neden, yapılması gereken ve yıllık TL etkisi. Her alarm otomatik olarak bir bakım görevine dönüşür."],
+  ["s5", "Hücre ısı haritası", "Seçili raftaki 24 hücre. Renk, hücrenin komşularından ne kadar sıcak ya da serin olduğunu gösterir; “!” anomali demek. Tıklayınca hücrenin geçmişi açılır."],
+  ["s6", "Sağlık projeksiyonu", "Her stratejide bataryanın sağlığının 20 yılda nasıl düşeceği. %80 çizgisi ömür sonu: basit kural bataryayı ötekilerden çok daha hızlı eskitiyor."],
+  ["s7", "Hücre zaman serisi", "Seçili hücrenin gerilim ve sıcaklığının komşularından farkı. Her arıza türünün kendine özgü bir izi vardır."],
+ ]],
+ ["saha", "saha", "Batarya sağlığı", "Sağlık (gerçek saha)", "Gerçek bataryalarda gerçek arızalar",
+  "Aynı ekran, gerçek saha verisiyle: garanti kapsamında üreticiye iade edilmiş 8 gerçek LFP batarya sisteminin hücre verisi (açık veri seti, Zenodo 13715694).",
+  ["Varlık yöneticisi", "Bakım ekibi"], "ACCURE, TWAICE", [
+  ["f1", "Sistem skorları", "Sekiz gerçek sistemin güvenlik skoru. Skoru 0 olan sistemde birden fazla hücre güvenli aralığın dışında."],
+  ["f2", "Hücre gerilim dağılımı", "Dinlenmede ve tam doluyken hücreler arasındaki en büyük gerilim farkı. Sağlıklı bir dizide birkaç mV, ölü hücrede ya da kopuk ölçüm hattında yüzlerce mV."],
+  ["f3", "Kritik alarm", "Gerçek veride bulunan bir sorun: kanıtı, olası nedeni ve önerilen aksiyonu ile."],
+  ["f4", "Sorunlu hücrenin geçmişi", "Son 90 günde hücrenin komşularından nasıl ayrıştığı."],
+ ]],
+ ["garanti", "garanti", "Garanti", "Garanti", "Garanti şartlarını çiğnemeden işletmek",
+  "Batarya üreticisinin garantisi döngü sayısı, şarj hızı, doluluk ve sıcaklık sınırlarına bağlıdır. Bir sınır aşılırsa arıza durumunda garanti talebi zayıflar. Bu ekran her sınırın ne kadar dolduğunu gösterir ve aşılmadan önce uyarır.",
+  ["Varlık yöneticisi"], "ACCURE Warranty Tracker, TWAICE Warranty Manager", [
+  ["w1", "İhlal ve uyarı sayacı", "Kaç sınırın aşıldığı ve kaçının yaklaştığı."],
+  ["w2", "Bir garanti sınırı", "Örnek: yıllık döngü. Şu anki değer, sınır ve kullanım oranı; çubuk dolmaya yaklaştıkça sarıya, aşınca kırmızıya döner."],
+  ["w3", "Bütün sınırlar", "Yıllık ve toplam döngü, en yüksek şarj hızı (C-oranı), ortalama doluluk, hücre sıcaklıkları. Toplam döngü için “bu tempoyla kaçıncı yılda dolar” tahmini."],
+ ]],
+ ["gorevler", "gorevler", "Görevler", "Görevler", "Alarmdan iş emrine",
+  "Her alarm otomatik olarak bir bakım kartı açar. Kart, sorun çözülüp doğrulanana kadar sütunlar arasında ilerler; her değişiklik kayda geçer.",
+  ["Bakım ekibi", "Saha mühendisi"], "ACCURE Tasks", [
+  ["t1", "Durum sütunları", "Açık → Devam ediyor → Doğrulama → Kapandı. Kartlar sürükle-bırak ile taşınır."],
+  ["t2", "Görev kartı", "Alarmdan otomatik açılır: öncelik, kategori (güvenlik / performans), son tarih ve yıllık TL etkisi."],
+  ["t3", "Sorumlu", "İşi kimin yapacağı yazılır."],
+  ["t4", "Taşıma okları", "Kartı bir sonraki ya da önceki aşamaya taşır."],
+  ["t5", "Aksiyon ve geçmiş", "Önerilen aksiyon, kartın tarihçesi ve not ekleme alanı: sahada ne yapıldığı kayda geçer."],
+  ["t6", "Kapanan işler", "Doğrulanıp kapatılan işler; geçmişleriyle birlikte saklanır."],
+ ]],
+ ["kaynaklar", "kaynaklar", "Veri kaynakları", "Veri kaynakları", "Her sayı nereden geliyor?",
+  "Hesaptaki her girdi listelenir: gerçek veri mi, yayınlanmış bir kaynak mı, yoksa varsayım mı. Varsayımlar açıkça işaretlidir ve kenar çubuğundan değiştirilebilir.",
+  ["Herkes", "Jüri", "Banka"], null, [
+  ["c1", "Özet rozetler", "Kaç girdinin gerçek veri, kaçının yayınlanmış kaynak, kaçının varsayım olduğu."],
+  ["c2", "Tablo sütunları", "Girdinin adı, değeri, türü, kaynağı (tıklanabilir bağlantı) ve kapsadığı dönem."],
+  ["c3", "Örnek satır", "Gün öncesi elektrik fiyatı: saatlik, gerçek veri, EPİAŞ Şeffaflık Platformu."],
+ ]],
+];
+const byKey = Object.fromEntries(S.map(s => [s[0], s]));
+
+/* harita */
+$("map").innerHTML = MAP.map(([h, p, who, ks]) => `<div class="q"><h3>${h}</h3><p>${p}</p><div class="chips">${ks.map(k => `<a href="#${k}">${byKey[k][3]}</a>`).join("")}</div><div class="who">${who}</div></div>`).join("");
+
+/* sağ bölümler */
+$("side").innerHTML = S.map(([k, , , short, title, lead, who, insp, items], si) => `
+<section class="panel" id="${k}" data-screen="${k}">
+  <div class="step">${si + 1} · ${short}</div>
+  <h2>${title}</h2>
+  <p class="lead">${lead}</p>
+  <div class="meta">Kim kullanır: ${who.map(w => `<span class="tag w">${w}</span>`).join("")}${insp ? ` · Örnek aldığımız: <span class="tag i">${insp}</span>` : ""}</div>
+  <ol class="items">${items.map(([id, t, d], i) => `<li tabindex="0" data-k="${k}" data-id="${id}"><span class="n">${i + 1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ol>
+</section>`).join("");
+
+/* sol pencere */
+let cur = null;
+function show(k) {
+  if (k === cur) return; cur = k;
+  const [, img, tab, short, , , , , items] = byKey[k];
+  $("wtabs").innerHTML = TABS.map(t => `<b class="${t === tab ? "on" : ""}">${t}</b>`).join("");
+  const bx = BOX[k] || {};
+  $("wbody").innerHTML = `<div class="shot ${k === "kenar" ? "narrow" : ""}"><img src="img/rehber/${img}.jpg" alt="${short} ekranı"><div class="hl" id="hl"></div>${items.map(([id], i) => bx[id] ? `<button class="mk" data-id="${id}" style="left:${bx[id].x}%;top:${bx[id].y}%" aria-label="${i + 1}">${i + 1}</button>` : "").join("")}</div>`;
+  $("wbody").scrollTop = 0;
+  const sh = $("wbody").querySelector(".shot"), im = sh.querySelector("img");
+  const on = () => requestAnimationFrame(() => { placeMarkers(); sh.classList.add("in"); });
+  im.complete ? on() : im.addEventListener("load", on);
+  $("cap").textContent = `${short}: turuncu numaralara tıklayın ya da sağdaki maddelerin üstüne gelin. Görüntüyü büyütmek için tıklayın.`;
+  document.querySelectorAll("#snav button").forEach(b => b.classList.toggle("on", b.dataset.s === k));
+}
+/* üst üste binen işaretleri yana kaydır */
+function placeMarkers() {
+  const sh = $("wbody").querySelector(".shot"); if (!sh) return;
+  const W = sh.offsetWidth, H = sh.offsetHeight, bx = BOX[cur] || {}, placed = [];
+  sh.querySelectorAll(".mk").forEach(m => {
+    const b = bx[m.dataset.id]; let x = W * b.x / 100, y = H * b.y / 100;
+    while (placed.some(([px, py]) => Math.abs(px - x) < 28 && Math.abs(py - y) < 28)) x += 30;
+    placed.push([x, y]); m.style.left = x + "px"; m.style.top = y + "px";
+  });
+}
+new ResizeObserver(() => placeMarkers()).observe($("wbody"));
+function focusItem(k, id, scroll) {
+  show(k);
+  const b = (BOX[k] || {})[id], hl = $("hl");
+  document.querySelectorAll("ol.items li").forEach(li => li.classList.toggle("on", li.dataset.k === k && li.dataset.id === id));
+  document.querySelectorAll(".mk").forEach(m => m.classList.toggle("on", m.dataset.id === id));
+  if (!b || !hl) return;
+  Object.assign(hl.style, { left: `calc(${b.x}% - 4px)`, top: `calc(${b.y}% - 4px)`, width: `calc(${b.w}% + 8px)`, height: `calc(${b.h}% + 8px)` });
+  hl.classList.add("on");
+  if (scroll) {
+    const wb = $("wbody"), sh = wb.querySelector(".shot"), top = sh.offsetTop + sh.offsetHeight * b.y / 100, h = sh.offsetHeight * b.h / 100;
+    if (top < wb.scrollTop + 20 || top + Math.min(h, wb.clientHeight * .6) > wb.scrollTop + wb.clientHeight) wb.scrollTop = Math.max(0, top - 60);
+  }
+}
+$("snav").innerHTML = S.map(s => `<button type="button" data-s="${s[0]}">${s[3]}</button>`).join("");
+$("snav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) $(b.dataset.s).scrollIntoView({ behavior: "smooth" }); });
+$("side").addEventListener("mouseover", e => { const li = e.target.closest("li[data-id]"); if (li && !li.classList.contains("on")) focusItem(li.dataset.k, li.dataset.id, true); });
+$("side").addEventListener("focusin", e => { const li = e.target.closest("li[data-id]"); if (li) focusItem(li.dataset.k, li.dataset.id, true); });
+$("side").addEventListener("click", e => { const li = e.target.closest("li[data-id]"); if (li) focusItem(li.dataset.k, li.dataset.id, true); });
+$("wbody").addEventListener("click", e => {
+  const m = e.target.closest(".mk");
+  if (m) { focusItem(cur, m.dataset.id, false); const li = document.querySelector(`li[data-k="${cur}"][data-id="${m.dataset.id}"]`); li && li.scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+  if (e.target.tagName === "IMG") { $("lbImg").src = e.target.src; $("lb").classList.add("on"); }
+});
+$("lb").addEventListener("click", () => $("lb").classList.remove("on"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("lb").classList.remove("on"); });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(e.target.dataset.screen); }), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("section[data-screen]").forEach(s => io.observe(s));
+show(location.hash.slice(1) in byKey ? location.hash.slice(1) : "kenar");
+}
+</script>
+</body>
+</html>
